@@ -144,3 +144,5 @@ body:has(#vApp:not([hidden])) .sky{opacity:.38}
 @media (max-width:620px){.tool{grid-template-columns:46px minmax(0,1fr)}.tool .act{grid-column:1/-1}.tool .act .cap{width:100%}.ico{width:44px;height:44px}.ico b{font-size:10px}.hd .sp{display:none}.rqf .g2{grid-template-columns:1fr}.hd .ttl{order:-1;width:100%}}
 @media (max-height:760px) and (min-width:981px){.lgwrap{padding-top:36px}.lg .ecl-logo{font-size:8.5px}.frm h1{margin-top:12px;font-size:31px}.frm h1 em{display:inline}.frm label{margin:9px 0 4px}.frm .in{height:43px}.frm .sub{margin-top:8px}.frm .err{margin-top:4px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.rqf textarea{display:block;width:100%;box-sizing:border-box;margin-top:4px;min-height:74px;resize:vertical;padding:10px 12px;border-radius:12px;border:1.5px solid #3b2a86;background:#120a3a;color:#fff;font:500 14px Inter,sans-serif;outline:none}
+.rqf textarea:focus{border-color:#ff9a3d;box-shadow:0 0 0 3px #ff9a3d33}
