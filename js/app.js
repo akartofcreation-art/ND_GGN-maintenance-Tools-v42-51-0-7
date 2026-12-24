@@ -115,6 +115,18 @@ $('#lqGo').onclick = async () => {
   busy(b, false);
 };
 $('#lqX').onclick = async () => { const q = QK(); ls.del('reth_qk'); quickCard(); if (q) { try { await api('forget', { qk: q.qk }); } catch (e) {} } $('#lgId').value = ''; $('#lgId').focus(); };
+/* manager name, manager mail and business justification: needed on every access request (no hints, the user writes them) */
+function mgrFields() {
+  return '<div class="g2"><div><label for="rqMg">MANAGER NAME</label><input id="rqMg" autocomplete="off"></div><div><label for="rqMm">MANAGER MAIL</label><input id="rqMm" type="email" autocomplete="off"></div></div>' +
+    '<div><label for="rqBj">BUSINESS JUSTIFICATION</label><textarea id="rqBj" rows="3" maxlength="500"></textarea></div>';
+}
+function mgrCheck() {
+  if ($('#rqMg').value.trim().length < 2) return 'Enter your manager name.';
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test($('#rqMm').value.trim())) return 'Enter your manager mail.';
+  if ($('#rqBj').value.trim().length < 10) return 'Write the business justification (at least 10 letters).';
+  return '';
+}
+const mgrVals = () => ({ mg: $('#rqMg').value.trim(), mm: $('#rqMm').value.trim(), bj: $('#rqBj').value.trim() });
 /* request access: full form, tool choice with SELECT ALL */
 function toolTicks() {
   const L = BOOT.tools || []; if (!L.length) return '';
@@ -125,13 +137,13 @@ $('#lgJoin').onclick = async (e) => {
   const f = (id, l, ph, opt, x) => '<div><label for="' + id + '">' + l + (opt ? ' <i>(optional)</i>' : '') + '</label><input id="' + id + '" placeholder="' + ph + '"' + (x || '') + '></div>';
   const html = 'Fill in your details. Your request goes to ' + esc((BOOT.contact || {}).n || 'Akshay') + ' (Admin). You can sign in once you are added.<div class="rqf">' +
     f('rqN', 'FULL NAME', 'e.g. Radhey') + '<div class="g2">' + f('rqM', 'MSID', 'e.g. radhey') + f('rqE', 'EMP ID', 'e.g. 000777777', 1, ' inputmode="numeric"') + f('rqC', 'MACHINE NAME', 'e.g. LHTU05CG2122ABC', 1) + f('rqO', 'OPID', 'e.g. RAD', 1) + '</div>' +
-    f('rqP', 'PROCESS / TEAM', 'e.g. PCRL', 1) + f('rqL', 'OUTLOOK MAIL', 'e.g. radhey@uhc.com', 1) + toolTicks() + '<div class="perr"></div></div>';
+    f('rqP', 'PROCESS / TEAM', 'e.g. PCRL', 1) + f('rqL', 'OUTLOOK MAIL', 'e.g. radhey@uhc.com', 1) + mgrFields() + toolTicks() + '<div class="perr"></div></div>';
   const k = await pop({ icon: '🙋', h: 'Request access', html, btns: [{ t: 'Send request', k: 'ok' }, { t: 'Cancel', k: 'no', gh: 1 }],
-    check: () => { if ($('#rqN').value.trim().length < 2) return 'Enter your full name.'; if (!$('#rqM').value.trim() || /^\d+$/.test($('#rqM').value.trim())) return 'Enter your MSID.'; return ''; } });
+    check: () => { if ($('#rqN').value.trim().length < 2) return 'Enter your full name.'; if (!$('#rqM').value.trim() || /^\d+$/.test($('#rqM').value.trim())) return 'Enter your MSID.'; return mgrCheck(); } });
   if (k !== 'ok') return;
   const sh = [...document.querySelectorAll('.rqT:checked')].map(x => x.value);
   try {
-    await api('join', { dev: dev(), u: { name: $('#rqN').value, msid: $('#rqM').value, id: $('#rqE').value, mc: $('#rqC').value, op: $('#rqO').value, pr: $('#rqP').value, ml: $('#rqL').value, sh } });
+    await api('join', { dev: dev(), u: { name: $('#rqN').value, msid: $('#rqM').value, id: $('#rqE').value, mc: $('#rqC').value, op: $('#rqO').value, pr: $('#rqP').value, ml: $('#rqL').value, sh, ...mgrVals() } });
     pop({ h: 'Request sent', html: 'Your request is with the Admin. You will be able to sign in once you are added.' });
   } catch (er) { pop({ bad: true, icon: '!', h: 'Not sent', html: esc(er.message) }); }
 };
@@ -220,9 +232,9 @@ function tick() {
 $('#tools').onclick = async (e) => {
   const ak = e.target.closest('[data-ask]');
   if (ak) { const t = (ME.tools || []).find(x => x.i === +ak.dataset.ask) || {};
-    const k = await pop({ icon: '🔒', h: 'Request access', html: 'You do not have access to <b>' + esc(t.name || 'this tool') + '</b> yet.<br>Send a request to ' + esc((ME.contact || {}).n || 'Akshay') + ' (Admin)?', btns: [{ t: 'Send request', k: 'ok' }, { t: 'Cancel', k: 'no', gh: 1 }] });
-    if (k !== 'ok') return; busy(ak, true);
-    try { const r = await api('ask', { t: T, tool: +ak.dataset.ask, dev: dev() }); ASKED.add('t' + (+ak.dataset.ask + 1)); renderTools(); pop({ h: r.has ? 'You already have access' : 'Request sent', html: r.has ? 'Refresh the page to see the Download button.' : 'The Admin will see your request. The Download button appears once access is given.' }); }
+    const k = await pop({ icon: '🔒', h: 'Request access', html: 'You do not have access to <b>' + esc(t.name || 'this tool') + '</b> yet. Your request goes to ' + esc((ME.contact || {}).n || 'Akshay') + ' (Admin).<div class="rqf">' + mgrFields() + '<div class="perr"></div></div>', btns: [{ t: 'Send request', k: 'ok' }, { t: 'Cancel', k: 'no', gh: 1 }], check: mgrCheck });
+    if (k !== 'ok') return; const mv = mgrVals(); busy(ak, true);
+    try { const r = await api('ask', Object.assign({ t: T, tool: +ak.dataset.ask, dev: dev() }, mv)); ASKED.add('t' + (+ak.dataset.ask + 1)); renderTools(); pop({ h: r.has ? 'You already have access' : 'Request sent', html: r.has ? 'Refresh the page to see the Download button.' : 'The Admin will see your request. The Download button appears once access is given.' }); }
     catch (er) { if (er.code === 401) return showLogin(er.message); pop({ bad: true, icon: '!', h: 'Not sent', html: esc(er.message) }); busy(ak, false); }
     return; }
   const b = e.target.closest('[data-dl]'); if (!b) return;
