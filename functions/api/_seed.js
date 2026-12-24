@@ -1,11 +1,19 @@
 /* First start only: tools list + users. After that, change everything in Control Room
    (TOOL OPTIONS = tools, USERS = people). "salt" must match the Excel's LIC_SALT (do not change). */
 export const SEED_TOOLS = { tools: [
-  { name: 'Rate Extract Excel V43.0.7', file: 'Rate_Extract_Excel_V43.0.7.xlsm', status: 'live', icon: 'RATE', tags: 'PCOMM · NDB', src: 'RETH',
-    desc: 'Reads T_Table, Irate, S_Table and Orate from PCOMM for one market and OPS table.', salt: 'AK|NGE|RETH|RATE|V43.0.7' }
+  { name: 'Rate Match Audit v5.0.7', top: 1, link: 1, url: 'https://ak-rate-match-alpha-next-gen-eclips.vercel.app', status: 'live', icon: 'RM', tags: 'CLAIM · RATE AUDIT', add: 1,
+    desc: 'Opens the Rate Match Audit web tool — audit claim rates fast. Sign in there with your MSID / EMP ID.' },
+  { name: 'NDB Table Number Tools V42.0.7', file: 'NDB Table Number Tools V42.0.7.xlsm', status: 'live', icon: 'NDB', tags: 'PCOMM · NDB',
+    desc: 'Finds a free (blank) NDB table number for every market in your list. Paste markets, pick the NDB session and press RUN.', salt: 'AK|NGE|GTHC|NDB|V42.0.7' },
+  { name: 'Mass Maintenance Tools v41.0.7', file: 'Mass_Maintenance_Tools_v41.0.7.xlsm', status: 'live', icon: 'MMT', tags: 'NDB · CONTRACT LINES', add: 1, src: 'link',
+    desc: 'Searches NDB contract lines by any field and shows the full details. Pick the session, search and work from one screen.', salt: 'AK|NGE|Mass-Maint|v34.0.7|Dwk' },
+  { name: 'Blended DRG Audit Tools v25.0.7', file: 'Blended_DRG_Audit_Tools_v25.0.7.xlsm', status: 'live', icon: 'DRG', tags: 'IRATE · PCOMM', add: 1, src: 'link',
+    desc: 'Audits blended DRG rates on IRATE through PCOMM and marks every line OK or mismatch in one run.', salt: 'AK|NGE|Blended-DRG|v25.0.7|Dwk' },
+  { name: 'TIN Penalty Timely Tools V44.45.46', file: 'TIN Zip Penalty Timely Hub V44.45.46.07.xlsm', status: 'live', icon: 'TPT', tags: 'PCOMM · NDB', add: 1, src: 'link',
+    desc: 'Three NDB tools in one workbook — TIN to Suffix / Zip / Provider, Penalty Table update and Timely Filling update. Open the HOME screen and pick a tool.', salt: 'AK|NGE|TINZ|TIN|V44.0.7' }
 ] };
 /* users from Blended DRG (MSID + PC NAME). SEED_VER: change it and every user here that is missing is added once (nobody is removed). */
-export const SEED_VER = 'rate-2';
+export const SEED_VER = 'drg-34-v2';
 export const SEED_USERS = { users: [
   {"msid": "aranja14", "name": "AKSHAY RANJAN", "id": "001328467", "pcname": "LHTU05CG2122RJJ", "role": "Admin", "active": true},
   {"msid": "ksing49", "name": "KSING49", "id": "", "pcname": "LHTU05CG5383LLH", "role": "Employee", "active": true},
@@ -40,11 +48,5 @@ export const SEED_USERS = { users: [
   {"msid": "j93", "name": "J93", "id": "", "pcname": "LHTU05CG21235FY", "role": "Employee", "active": true},
   {"msid": "rnirwan", "name": "RNIRWAN", "id": "", "pcname": "LHTU05CG2124C7K", "role": "Employee", "active": true},
   {"msid": "karunima", "name": "KARUNIMA", "id": "", "pcname": "LHTU05CG5160H4L", "role": "Employee", "active": true},
-  {"msid": "p1046", "name": "P1046", "id": "", "pcname": "LHTU05CG2122VCC", "role": "Employee", "active": true},
-  {"msid": "klal10", "name": "KANHIYA LAL", "id": "001162585", "pcname": "5CG82603SW", "op": "KAL", "pr": "NOIDA · CCT LOAD", "ml": "kanhiya.lal@optum.com", "role": "Employee", "active": true},
-  {"msid": "b107", "name": "BHARTI", "id": "2103712", "pcname": "5CG4210NNR", "op": "BL$", "pr": "GGN · CCT LOAD", "ml": "bharti8@optum.com", "role": "Employee", "active": true},
-  {"msid": "stomar9", "name": "SUNITAA TOMAR", "id": "1815001", "pcname": "5CG14629V0", "op": "67C", "pr": "NOIDA · CCT LOAD", "ml": "Sunitaa_tomar@optum.com", "role": "Employee", "active": true},
-  {"msid": "srawat8", "name": "SHIVANI RAWAT", "id": "2057881", "pcname": "5CG50822MJ", "op": "ER7", "pr": "NOIDA · CCT LOAD", "ml": "shivani_rawat@optum.com", "role": "Employee", "active": true},
-  {"msid": "syadav75", "name": "SANDEEP YADAV", "id": "001224875", "pcname": "5CG4302CJH", "op": "YA5", "pr": "NOIDA · CCT AUDIT", "ml": "yadav_sandeep@optum.com", "role": "Employee", "active": true},
-  {"msid": "skumar31", "name": "SUBHASH KUMAR", "id": "834998", "pcname": "5CG2122T1P", "op": "SBH", "pr": "NOIDA · CCT AUDIT", "ml": "subhash_kumar@optum.com", "role": "Employee", "active": true}
+  {"msid": "p1046", "name": "P1046", "id": "", "pcname": "LHTU05CG2122VCC", "role": "Employee", "active": true}
 ] };
