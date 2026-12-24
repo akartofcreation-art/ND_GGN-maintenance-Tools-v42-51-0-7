@@ -84,7 +84,7 @@ async function cfg() {
   if (addT) await kset('cfg', JSON.stringify(c));
   CFG = c; CFGAT = Date.now(); return c;
 }
-let BULK = false; /* true while SAVE ALL runs: written once at the end */
+let BULK = false, BDEL = []; /* true while SAVE ALL runs: written once at the end */
 const saveCfg = (c) => { CFG = c; CFGAT = Date.now(); return BULK ? Promise.resolve() : kset('cfg', JSON.stringify(c)); };
 const rules = (c) => ({
   hours: +c.opt.hours || 24, idle: +c.opt.idle || 120, copy: !!c.opt.copy, till: c.opt.till || '2027-12-31',
@@ -102,8 +102,17 @@ const seedOf = (t) => (SEED_TOOLS.tools || []).find(x => x.file === t.file) || {
 const saltOf = (t) => t.salt || seedOf(t).salt || '';
 const srcOf = (t) => t.src || seedOf(t).src || 'RETH';
 
+/* manager name + manager mail + business justification: needed on every access request */
+function mgrOf(p) {
+  const m = { mg: S(p.mg, 80).trim(), mm: S(p.mm, 120).trim(), bj: S(p.bj, 500).trim() };
+  if (m.mg.length < 2) throw E('Enter your manager name.');
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m.mm)) throw E('Enter your manager mail.');
+  if (m.bj.length < 10) throw E('Write the business justification (at least 10 letters).');
+  return m;
+}
 /* ---------- logs: here + live in Control Room ---------- */
-function log(u, a, d, pc) { later(() => logNow(u, a, d, pc)); }
+let BLOG = null; /* during SAVE ALL: logs are kept here and written in one go */
+function log(u, a, d, pc) { if (BLOG) { BLOG.push([u, a, d, pc]); return; } later(() => logNow(u, a, d, pc)); }
 async function logNow(u, a, d, pc) {
   await q('INSERT INTO reh_log (u, a, d, pc) VALUES ($1,$2,$3,$4)', [S(u, 80).toLowerCase(), S(a, 40).toUpperCase(), S(d, 300), S(pc, 60)]);
   const key = ENV.CONTROL_KEY, hub = String(ENV.CONTROL_ROOM_URL || 'https://alpha-control-room.vercel.app').replace(/\/$/, '');
@@ -315,6 +324,7 @@ const A = {
     const okK = keysOf(c), sh = (Array.isArray(x.sh) ? x.sh : []).map(String).filter(k => okK.includes(k));
     const r = { k: S(x.msid, 40).trim().toLowerCase(), n: S(x.name, 80).trim().toUpperCase(), i: S(x.id, 20).replace(/\D/g, ''), mc: S(x.mc, 40).trim().toUpperCase(), op: S(x.op, 20).trim().toUpperCase(), pr: S(x.pr, 200).trim(), ml: S(x.ml, 120).trim(), sh, at: now(), pc: dev };
     if (r.n.length < 2) throw E('Enter your full name.');
+    Object.assign(r, mgrOf(x));
     if (!/^[a-z0-9._-]{2,40}$/.test(r.k) || /^\d+$/.test(r.k)) throw E('Enter your MSID.');
     if (r.ml && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(r.ml)) throw E('Outlook mail looks wrong.');
     if (c.users.some(u => u.msid === r.k)) throw E('You are already on the list. Sign in and ask for a tool from its card.');
@@ -327,9 +337,10 @@ const A = {
     const { c, u, cr } = await auth(p); if (cr) throw E('Not for Control Room.');
     const i = +p.tool, t = c.tools[i]; if (!t || !t.name || t.status !== 'live') throw E('This tool is not live.');
     if (hasT(u, i)) return { ok: 1, has: 1 };
+    const mg = mgrOf(p);
     let rq = J(await kget('reqs')) || []; const old = rq.find(q => q.k === u.msid);
     const r = old || { k: u.msid, n: u.name, i: u.id || '', mc: u.pcname || '', op: u.op || '', pr: u.pr || '', ml: u.ml || '', sh: [], at: now(), pc: S(p.dev, 64), on: 1 };
-    if (!r.sh.includes(TK(i))) r.sh.push(TK(i)); r.at = now();
+    if (!r.sh.includes(TK(i))) r.sh.push(TK(i)); r.at = now(); Object.assign(r, mg);
     rq = rq.filter(q => q.k !== u.msid); rq.push(r); await kset('reqs', JSON.stringify(rq.slice(-200)));
     log(u.msid, 'TOOL REQUEST', t.name, p.dev || ''); return { ok: 1 };
   },
@@ -471,24 +482,36 @@ const A = {
     if (x.op !== undefined) t.op = S(x.op, 20).trim().toUpperCase(); if (x.pr !== undefined) t.pr = S(x.pr, 200).trim(); if (x.ml !== undefined) t.ml = S(x.ml, 120).trim();
     if (Array.isArray(x.sheets)) { const ok = keysOf(c); t.tools = x.sheets.map(String).filter(k => ok.includes(k)); } else if (p.isNew) t.tools = [];
     await saveCfg(c); log(u.msid, 'ADMIN', (p.isNew ? 'User added: ' : 'User changed: ') + name + ' (' + msid + ')' + (id ? ' · ' + id : '') + ' · ' + t.role + (t.active ? '' : ' · OFF') + ' · tools: ' + ((t.tools || []).map(k => (c.tools[+k.slice(1) - 1] || {}).name).filter(Boolean).join(', ') || 'none'));
-    later(async () => { const rq = J(await kget('reqs')) || []; const q = rq.find(z => z.k === msid); if (q && (p.isNew || (q.on && (q.sh || []).every(k => (t.tools || []).includes(k))))) await kset('reqs', JSON.stringify(rq.filter(z => z.k !== msid))); });
+    if (!BULK) later(async () => { const rq = J(await kget('reqs')) || []; const q = rq.find(z => z.k === msid); if (q && (p.isNew || (q.on && (q.sh || []).every(k => (t.tools || []).includes(k))))) await kset('reqs', JSON.stringify(rq.filter(z => z.k !== msid))); });
     return {};
   },
   /* SAVE ALL of the Control Room: every changed row in one call, one write */
   async saveUsers(p) {
-    await admin(p); const bad = []; let n = 0; BULK = true;
+    /* Cloudflare allows ~50 outside calls per click: everything here is done in a handful of database calls */
+    const { u: who } = await admin(p); const bad = []; let n = 0; BULK = true; BDEL = []; BLOG = [];
     try {
       for (const it of (p.items || []).slice(0, 2000)) { try { await A.saveUser(Object.assign({}, it, { ck: p.ck, t: p.t })); n++; } catch (e) { bad.push((it.user && (it.user.name || it.user.msid) || 'Row') + ': ' + e.message); } }
       for (const m of p.remove || []) { try { await A.removeUser({ msid: String(m), ck: p.ck, t: p.t }); n++; } catch (e) { bad.push(m + ': ' + e.message); } }
     } finally { BULK = false; }
-    await saveCfg(await cfg()); const dn = (p.doneReqs || []).map((x) => String(x).toLowerCase());
-    if (dn.length) await kset('reqs', JSON.stringify((J(await kget('reqs')) || []).filter(q => !dn.includes(q.k))));
+    const logs = BLOG; BLOG = null; const dels = BDEL; BDEL = [];
+    const c = await cfg(); await saveCfg(c);
+    if (dels.length) await q('DELETE FROM reh_hash WHERE k = ANY($1::text[]) AND f = ANY($2::text[])', [['pw', 'dev', 'udl'], dels]);
+    /* requests: drop the ones that are now done (added user, or every asked tool given) */
+    const dn = (p.doneReqs || []).map((x) => String(x).toLowerCase());
+    const rq0 = J(await kget('reqs')) || [];
+    const rq = rq0.filter(r => { if (dn.includes(r.k)) return false; const t = c.users.find(x => x.msid === r.k); return !(t && (!r.on || (r.sh || []).every(k => (t.tools || []).includes(k)))); });
+    if (rq.length !== rq0.length) await kset('reqs', JSON.stringify(rq));
+    if (logs.length) {
+      await q('INSERT INTO reh_log (u, a, d, pc) SELECT * FROM unnest($1::text[], $2::text[], $3::text[], $4::text[])', [logs.map(l => S(l[0], 80).toLowerCase()), logs.map(l => S(l[1], 40).toUpperCase()), logs.map(l => S(l[2], 300)), logs.map(l => S(l[3], 60))]);
+      const key = ENV.CONTROL_KEY, hub = String(ENV.CONTROL_ROOM_URL || 'https://alpha-control-room.vercel.app').replace(/\/$/, '');
+      if (key) later(() => fetch(hub + '/api/log', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ tool: ENV.TOOL_NAME || TITLE, key, who: S(who.msid, 80), act: 'ADMIN', res: S('Users saved: ' + n + ' change' + (n === 1 ? '' : 's') + (bad.length ? ' · ' + bad.length + ' not saved' : ''), 300), pc: '' }), signal: AbortSignal.timeout(4000) }).catch(() => {}));
+    }
     return { n, bad };
   },
   async removeUser(p) {
     const { c, u } = await admin(p); if (p.msid === u.msid) throw E('You cannot remove yourself.');
     c.users = c.users.filter(x => x.msid !== p.msid); await saveCfg(c);
-    await Promise.all([hdel('pw', p.msid), hdel('dev', p.msid), hdel('udl', p.msid)]);
+    if (BULK) BDEL.push(p.msid); else await Promise.all([hdel('pw', p.msid), hdel('dev', p.msid), hdel('udl', p.msid)]);
     log(u.msid, 'ADMIN', 'User removed: ' + p.msid); return {};
   },
   async resetPw(p) { const { u } = await admin(p); await hdel('pw', p.msid); log(u.msid, 'ADMIN', 'Password reset (sets a new one at next sign-in): ' + p.msid); return {}; },

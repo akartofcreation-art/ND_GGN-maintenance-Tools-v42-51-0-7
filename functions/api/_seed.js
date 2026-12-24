@@ -5,7 +5,7 @@ export const SEED_TOOLS = { tools: [
     desc: 'Reads T_Table, Irate, S_Table and Orate from PCOMM for one market and OPS table.', salt: 'AK|NGE|RETH|RATE|V43.0.7' }
 ] };
 /* users from Blended DRG (MSID + PC NAME). SEED_VER: change it and every user here that is missing is added once (nobody is removed). */
-export const SEED_VER = 'rate-1';
+export const SEED_VER = 'rate-2';
 export const SEED_USERS = { users: [
   {"msid": "aranja14", "name": "AKSHAY RANJAN", "id": "001328467", "pcname": "LHTU05CG2122RJJ", "role": "Admin", "active": true},
   {"msid": "ksing49", "name": "KSING49", "id": "", "pcname": "LHTU05CG5383LLH", "role": "Employee", "active": true},
@@ -40,5 +40,11 @@ export const SEED_USERS = { users: [
   {"msid": "j93", "name": "J93", "id": "", "pcname": "LHTU05CG21235FY", "role": "Employee", "active": true},
   {"msid": "rnirwan", "name": "RNIRWAN", "id": "", "pcname": "LHTU05CG2124C7K", "role": "Employee", "active": true},
   {"msid": "karunima", "name": "KARUNIMA", "id": "", "pcname": "LHTU05CG5160H4L", "role": "Employee", "active": true},
-  {"msid": "p1046", "name": "P1046", "id": "", "pcname": "LHTU05CG2122VCC", "role": "Employee", "active": true}
+  {"msid": "p1046", "name": "P1046", "id": "", "pcname": "LHTU05CG2122VCC", "role": "Employee", "active": true},
+  {"msid": "klal10", "name": "KANHIYA LAL", "id": "001162585", "pcname": "5CG82603SW", "op": "KAL", "pr": "NOIDA · CCT LOAD", "ml": "kanhiya.lal@optum.com", "role": "Employee", "active": true},
+  {"msid": "b107", "name": "BHARTI", "id": "2103712", "pcname": "5CG4210NNR", "op": "BL$", "pr": "GGN · CCT LOAD", "ml": "bharti8@optum.com", "role": "Employee", "active": true},
+  {"msid": "stomar9", "name": "SUNITAA TOMAR", "id": "1815001", "pcname": "5CG14629V0", "op": "67C", "pr": "NOIDA · CCT LOAD", "ml": "Sunitaa_tomar@optum.com", "role": "Employee", "active": true},
+  {"msid": "srawat8", "name": "SHIVANI RAWAT", "id": "2057881", "pcname": "5CG50822MJ", "op": "ER7", "pr": "NOIDA · CCT LOAD", "ml": "shivani_rawat@optum.com", "role": "Employee", "active": true},
+  {"msid": "syadav75", "name": "SANDEEP YADAV", "id": "001224875", "pcname": "5CG4302CJH", "op": "YA5", "pr": "NOIDA · CCT AUDIT", "ml": "yadav_sandeep@optum.com", "role": "Employee", "active": true},
+  {"msid": "skumar31", "name": "SUBHASH KUMAR", "id": "834998", "pcname": "5CG2122T1P", "op": "SBH", "pr": "NOIDA · CCT AUDIT", "ml": "subhash_kumar@optum.com", "role": "Employee", "active": true}
 ] };
