@@ -115,7 +115,7 @@ let BLOG = null; /* during SAVE ALL: logs are kept here and written in one go */
 function log(u, a, d, pc) { if (BLOG) { BLOG.push([u, a, d, pc]); return; } later(() => logNow(u, a, d, pc)); }
 async function logNow(u, a, d, pc) {
   await q('INSERT INTO reh_log (u, a, d, pc) VALUES ($1,$2,$3,$4)', [S(u, 80).toLowerCase(), S(a, 40).toUpperCase(), S(d, 300), S(pc, 60)]);
-  const key = ENV.CONTROL_KEY, hub = String(ENV.CONTROL_ROOM_URL || 'https://alpha-control-room.vercel.app').replace(/\/$/, '');
+  const key = ENV.CONTROL_KEY, hub = String(ENV.CONTROL_ROOM_URL || 'https://alpha-maintenance-management.pages.dev').replace(/\/$/, '');
   if (key) { try { await fetch(hub + '/api/log', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ tool: ENV.TOOL_NAME || TITLE, key, who: S(u, 80), act: S(a, 40), res: S(d, 300), pc: S(pc, 60) }), signal: AbortSignal.timeout(4000) }); } catch (e) { /* Control Room busy: the log stays here */ } }
   if (Math.random() < 0.02) { const c = await cfg(); await q("DELETE FROM reh_log WHERE at < now() - ($1 || ' days')::interval", [String(rules(c).logDays)]); await q('DELETE FROM reh_kv WHERE exp IS NOT NULL AND exp < now()'); }
 }
@@ -214,7 +214,7 @@ function toolsFor(c, u) {
 async function mine(msid) { return (J(await hget('udl', msid)) || []).slice(0, 15); }
 function meOf(c, u, my) {
   const R = rules(c);
-  return { user: pub(u, c), admin: isA(u), ann: c.ann, contact: R.cont, ver: VER, title: TITLE, hours: R.hours, idle: R.idle, till: R.till, dl: R.dl, tools: toolsFor(c, u), mine: my, cr: isA(u) ? (ENV.CONTROL_ROOM_URL || 'https://alpha-control-room.vercel.app') : '' };
+  return { user: pub(u, c), admin: isA(u), ann: c.ann, contact: R.cont, ver: VER, title: TITLE, hours: R.hours, idle: R.idle, till: R.till, dl: R.dl, tools: toolsFor(c, u), mine: my, cr: isA(u) ? (ENV.CONTROL_ROOM_URL || 'https://alpha-maintenance-management.pages.dev') : '' };
 }
 
 const ph0 = () => '';
@@ -503,7 +503,7 @@ const A = {
     if (rq.length !== rq0.length) await kset('reqs', JSON.stringify(rq));
     if (logs.length) {
       await q('INSERT INTO reh_log (u, a, d, pc) SELECT * FROM unnest($1::text[], $2::text[], $3::text[], $4::text[])', [logs.map(l => S(l[0], 80).toLowerCase()), logs.map(l => S(l[1], 40).toUpperCase()), logs.map(l => S(l[2], 300)), logs.map(l => S(l[3], 60))]);
-      const key = ENV.CONTROL_KEY, hub = String(ENV.CONTROL_ROOM_URL || 'https://alpha-control-room.vercel.app').replace(/\/$/, '');
+      const key = ENV.CONTROL_KEY, hub = String(ENV.CONTROL_ROOM_URL || 'https://alpha-maintenance-management.pages.dev').replace(/\/$/, '');
       if (key) later(() => fetch(hub + '/api/log', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ tool: ENV.TOOL_NAME || TITLE, key, who: S(who.msid, 80), act: 'ADMIN', res: S('Users saved: ' + n + ' change' + (n === 1 ? '' : 's') + (bad.length ? ' · ' + bad.length + ' not saved' : ''), 300), pc: '' }), signal: AbortSignal.timeout(4000) }).catch(() => {}));
     }
     return { n, bad };
