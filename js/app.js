@@ -13,7 +13,7 @@ let T = ls.get('reth_t') || '', ME = null, IDLE = 120, LAST = Date.now(), TICK =
 function dev() { let d = ls.get('reth_dev'); if (!d || d.length < 20) { const a = new Uint8Array(16); crypto.getRandomValues(a); d = 'pc-' + [...a].map(b => b.toString(16).padStart(2, '0')).join(''); ls.set('reth_dev', d); } return d; }
 
 async function api(a, p) {
-  const r = await fetch('/api/x', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ a, p: p || {} }), cache: 'no-store' });
+  let r; try { r = await fetch('/api/x', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ a, p: p || {} }), cache: 'no-store' }); } catch (e) { throw new Error('Server not reachable. Check your connection and try again.'); }
   let j; try { j = await r.json(); } catch (e) { throw new Error('Server answer was not readable (' + r.status + '). Please try again.'); }
   if (!j.ok) { const e = new Error(j.err || 'Error'); e.code = j.code; throw e; }
   return j.r;
@@ -47,36 +47,46 @@ let BOOT = {}, FIRST = null;
 const QK = () => { try { return JSON.parse(ls.get('reth_qk') || 'null'); } catch (e) { return null; } };
 function contact(c) { if (!c) return; document.querySelectorAll('.ctN').forEach(x => { x.textContent = c.n || 'Akshay'; }); document.querySelectorAll('.ctM').forEach(x => { x.textContent = c.m || ''; x.href = 'mailto:' + (c.m || ''); x.hidden = !c.m; }); }
 function panel(w) { $('#fMain').hidden = w !== 'main'; $('#fFirst').hidden = w !== 'first'; $('#fForgot').hidden = w !== 'forgot'; ['#lgErr', '#ffErr', '#fpErr'].forEach(k => { $(k).textContent = ''; }); }
-function quickCard() { const q = QK(); const on = !!(q && q.qk && BOOT.quick !== 0); $('#lq').hidden = !on; if (on) { const n = (q.n || q.m || '').split(/\s+/)[0]; $('#lqN').textContent = n.charAt(0) + n.slice(1).toLowerCase() + ' · ' + q.m; $('#lqA').textContent = n.charAt(0).toUpperCase(); } }
+const saveQK = (r) => ls.set('reth_qk', JSON.stringify({ qk: r.qk, m: ME.user.msid, n: ME.user.name, a: ME.admin ? 1 : 0 }));
+const nice = (n) => String(n || '').toLowerCase().replace(/(^|[\s.'-])([a-z])/g, (m, a, b) => a + b.toUpperCase());
+let BYPW = false; /* true = the person asked for the password form */
+function quickCard() {
+  const q = QK(), has = !!(q && q.qk && BOOT.quick !== 0), on = has && !BYPW;
+  $('#lq').hidden = !on; $('#fPw').hidden = on; $('#lgSub').hidden = on; $('#lqB').hidden = !(has && BYPW);
+  if (has) { $('#lqN').textContent = nice(q.n || q.m); $('#lqR').textContent = (q.a ? 'Admin' : q.m) + ' · this PC'; $('#lqC').textContent = 'Continue as ' + nice(q.n || q.m).split(' ')[0]; }
+}
 async function boot() {
   dev();
   const rid = ls.get('reth_id'); if (rid) $('#lgId').value = rid;
-  if (T) { try { ME = await api('me', { t: T }); return showApp(); } catch (e) { T = ''; ls.del('reth_t'); } }
-  showLogin(); quickCard();
+  if (T) { let me = null; try { me = await api('me', { t: T }); } catch (e) { if (e.code === 401) { T = ''; ls.del('reth_t'); } } if (me) { ME = me; return showApp(); } }
+  showLogin();
+}
+/* notice, contact, tool list and server speed for the login page */
+async function bootInfo() {
   const t0 = performance.now();
-  try { const b = BOOT = await api('boot'); const ms = Math.round(performance.now() - t0); spk(b.ann); contact(b.contact); $('#lgFp').hidden = b.selfreset === false; $('#lgJn').hidden = b.join === false; quickCard(); $('#lgLive').textContent = 'Server live'; $('#lgPing').textContent = '· ' + ms + ' ms'; }
+  try { const b = BOOT = await api('boot'); const ms = Math.round(performance.now() - t0); spk(b.ann); contact(b.contact); $('#lgFp').hidden = $('#lqP').hidden = b.selfreset === false; $('#lgJn').hidden = b.join === false; quickCard(); $('#lgLive').textContent = 'Server live'; $('#lgPing').textContent = '· ' + ms + ' ms'; }
   catch (e) { $('#lgLive').textContent = 'Server not reachable'; $('#lgPing').textContent = ''; $('#lgErr').textContent = e.message; }
 }
 function showLogin(msg) {
   $('#vApp').hidden = true; $('#vLogin').hidden = false; clearInterval(TICK); panel('main');
-  if (msg) $('#lgErr').textContent = msg;
-  setTimeout(() => ($('#lgId').value ? $('#lgPw') : $('#lgId')).focus(), 50);
+  BYPW = false; quickCard(); bootInfo(); if (msg) $('#lgErr').textContent = msg;
+  setTimeout(() => (!$('#lq').hidden ? $('#lqGo') : $('#lgId').value ? $('#lgPw') : $('#lgId')).focus(), 50);
 }
 function signedIn(r, id) {
   T = r.t; ls.set('reth_t', T); if (r.rk) ls.set('reth_rk', r.rk); ME = r.me; $('#lgPw').value = '';
-  if (r.qk) ls.set('reth_qk', JSON.stringify({ qk: r.qk, m: r.me.user.msid, n: r.me.user.name }));
+  if (r.qk) saveQK(r); else if (id) ls.del('reth_qk'); /* box not ticked: this PC forgets */
   if (id) { if ($('#lgRem').checked) ls.set('reth_id', id); else ls.del('reth_id'); }
   showApp();
   if (r.must) changePw(true);
 }
 $('#lgEye').onclick = () => { const p = $('#lgPw'); p.type = p.type === 'password' ? 'text' : 'password'; };
 $('#lgForm').onsubmit = async (e) => {
-  e.preventDefault(); if ($('#fMain').hidden) return; const b = $('#lgGo'); $('#lgErr').textContent = '';
+  e.preventDefault(); if ($('#fMain').hidden) return; if (!$('#lq').hidden) return void $('#lqGo').click(); const b = $('#lgGo'); $('#lgErr').textContent = '';
   const id = $('#lgId').value.trim(), pw = $('#lgPw').value;
   if (!id) { $('#lgErr').textContent = 'Enter your MSID or EMP ID.'; return; }
   busy(b, true);
   try {
-    const r = await api('login', { id, pw, dev: dev(), rk: ls.get('reth_rk') || '', rem: $('#lgRem').checked });
+    const r = await api('login', { id, pw, dev: dev(), rk: ls.get('reth_rk') || '', rem: $('#lgRem').checked, oq: (QK() || {}).qk || '' });
     if (r.needPw) { $('#lgErr').textContent = 'Admin ID: type your password once. This PC remembers you after that.'; setTimeout(() => $('#lgPw').focus(), 30); busy(b, false); return; }
     if (r.setpw) { FIRST = { id, msid: r.msid }; panel('first'); $('#ffN').textContent = r.name || r.msid; $('#ffMr').hidden = !r.mc; ['#ffE', '#ffM', '#ffP', '#ffP2'].forEach(k => { $(k).value = ''; }); setTimeout(() => $('#ffE').focus(), 30); busy(b, false); return; }
     signedIn(r, id);
@@ -95,15 +105,17 @@ $('#ffGo').onclick = async () => {
   catch (er) { e.textContent = er.message; }
   busy(b, false);
 };
-$('#lgFp').onclick = (e) => { e.preventDefault(); panel('forgot'); const id = $('#lgId').value.trim(); $('#fpI').value = /^\d+$/.test(id) ? '' : id; ['#fpE', '#fpP', '#fpP2'].forEach(k => { $(k).value = ''; }); setTimeout(() => ($('#fpI').value ? $('#fpE') : $('#fpI')).focus(), 30); };
+$('#lgFp').onclick = (e) => { e.preventDefault(); panel('forgot'); const id = $('#lgId').value.trim(); $('#fpI').value = id; ['#fpE', '#fpP', '#fpP2'].forEach(k => { $(k).value = ''; }); setTimeout(() => ($('#fpI').value ? $('#fpE') : $('#fpI')).focus(), 30); };
 $('#fpGo').onclick = async () => {
   const b = $('#fpGo'), e = $('#fpErr'); e.textContent = '';
   const id = $('#fpI').value.trim(), emp = $('#fpE').value.trim(), np = $('#fpP').value;
-  if (!id || !emp) return void (e.textContent = 'Enter your MSID and EMP ID.');
+  if (!id) return void (e.textContent = 'Enter your MSID or user name.');
   if (np.length < 6) return void (e.textContent = 'Password must have at least 6 characters.');
   if (np !== $('#fpP2').value) return void (e.textContent = 'The two passwords are not the same.');
   busy(b, true);
-  try { await api('selfReset', { id, emp, npw: np, dev: dev() }); ['#fpP', '#fpP2'].forEach(k => { $(k).value = ''; }); panel('main'); $('#lgId').value = id; $('#lgPw').value = ''; pop({ h: 'Password saved', html: 'Your new password is saved. Sign in with it now.' }).then(() => $('#lgPw').focus()); }
+  try { const z = await api('selfReset', { id, emp, npw: np, dev: dev() }), who = (z && z.id) || id; ['#fpP', '#fpP2'].forEach(k => { $(k).value = ''; });
+    try { const r = await api('login', { id: who, pw: np, dev: dev(), rem: true, oq: (QK() || {}).qk || '' }); $('#lgRem').checked = true; signedIn(r, who); panel('main'); pop({ h: 'Password saved', html: 'Your new password is saved. Next time one click is enough on this PC.' }); }
+    catch (x) { ls.del('reth_qk'); panel('main'); quickCard(); $('#lgId').value = who; $('#lgPw').value = ''; $('#lgErr').textContent = x.message; } }
   catch (er) { e.textContent = er.message; }
   busy(b, false);
 };
@@ -111,22 +123,28 @@ document.querySelectorAll('[data-back]').forEach(a => { a.onclick = (e) => { e.p
 $('#lqGo').onclick = async () => {
   const q = QK(), b = $('#lqGo'); if (!q) return; busy(b, true); $('#lgErr').textContent = '';
   try { const r = await api('quick', { qk: q.qk, dev: dev() }); signedIn(r, ''); }
-  catch (er) { ls.del('reth_qk'); quickCard(); $('#lgId').value = q.m; $('#lgErr').textContent = er.message; $('#lgPw').focus(); }
+  catch (er) { /* only a key that really ended is dropped; a slow network keeps it */
+    if (/^Quick sign-in expired/.test(er.message)) { ls.del('reth_qk'); quickCard(); $('#lgId').value = q.m; $('#lgPw').focus(); }
+    $('#lgErr').textContent = er.message; }
   busy(b, false);
 };
-$('#lqX').onclick = async () => { const q = QK(); ls.del('reth_qk'); quickCard(); if (q) { try { await api('forget', { qk: q.qk }); } catch (e) {} } $('#lgId').value = ''; $('#lgId').focus(); };
+$('#lqX').onclick = () => { BYPW = true; quickCard(); $('#lgErr').textContent = ''; $('#lgId').value = ''; $('#lgPw').value = ''; $('#lgId').focus(); };
+$('#lqP').onclick = () => { $('#lgId').value = (QK() || {}).m || ''; $('#lgFp').onclick(new Event('x')); };
+$('#lqC').onclick = (e) => { e.preventDefault(); BYPW = false; quickCard(); $('#lgErr').textContent = ''; $('#lqGo').focus(); };
+$('#lqF').onclick = async () => { const q = QK(); ls.del('reth_qk'); ls.del('reth_id'); $('#lgId').value = ''; $('#lgErr').textContent = ''; quickCard(); $('#lgId').focus(); toast('This PC does not remember you any more'); if (q) { try { await api('forget', { qk: q.qk }); } catch (e) {} } };
 /* manager name, manager mail and business justification: needed on every access request (no hints, the user writes them) */
 function mgrFields() {
-  return '<div class="g2"><div><label for="rqMg">MANAGER NAME</label><input id="rqMg" autocomplete="off"></div><div><label for="rqMm">MANAGER MAIL</label><input id="rqMm" type="email" autocomplete="off"></div></div>' +
-    '<div><label for="rqBj">BUSINESS JUSTIFICATION</label><textarea id="rqBj" rows="3" maxlength="500"></textarea></div>';
+  return '<div class="g2"><div><label for="rqMg">MANAGER NAME <i class="req">(required)</i></label><input id="rqMg" autocomplete="off"></div><div><label for="rqMm">MANAGER MAIL ID <i class="req">(required)</i></label><input id="rqMm" type="email" autocomplete="off"></div></div>' +
+    '<div><label for="rqBj">BUSINESS JUSTIFICATION <i class="req">(required)</i></label><textarea id="rqBj" rows="3" maxlength="500"></textarea></div>';
 }
+const badBox = (id, m) => { const x = $(id); x.classList.add('miss'); x.oninput = () => x.classList.remove('miss'); x.focus(); return m; };
 function mgrCheck() {
-  if ($('#rqMg').value.trim().length < 2) return 'Enter your manager name.';
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test($('#rqMm').value.trim())) return 'Enter your manager mail.';
-  if ($('#rqBj').value.trim().length < 10) return 'Write the business justification (at least 10 letters).';
+  if ($('#rqMg').value.trim().length < 2) return badBox('#rqMg', 'Enter your manager name.');
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test($('#rqMm').value.trim())) return badBox('#rqMm', 'Enter a correct manager mail ID.');
+  if ($('#rqBj').value.trim().length < 5) return badBox('#rqBj', 'Write the business justification.');
   return '';
 }
-const mgrVals = () => ({ mg: $('#rqMg').value.trim(), mm: $('#rqMm').value.trim(), bj: $('#rqBj').value.trim() });
+const mgrVals = () => ({ mn: $('#rqMg').value.trim(), mm: $('#rqMm').value.trim(), bj: $('#rqBj').value.trim() });
 /* request access: full form, tool choice with SELECT ALL */
 function toolTicks() {
   const L = BOOT.tools || []; if (!L.length) return '';
@@ -139,7 +157,7 @@ $('#lgJoin').onclick = async (e) => {
     f('rqN', 'FULL NAME', 'e.g. Radhey') + '<div class="g2">' + f('rqM', 'MSID', 'e.g. radhey') + f('rqE', 'EMP ID', 'e.g. 000777777', 1, ' inputmode="numeric"') + f('rqC', 'MACHINE NAME', 'e.g. LHTU05CG2122ABC', 1) + f('rqO', 'OPID', 'e.g. RAD', 1) + '</div>' +
     f('rqP', 'PROCESS / TEAM', 'e.g. PCRL', 1) + f('rqL', 'OUTLOOK MAIL', 'e.g. radhey@uhc.com', 1) + mgrFields() + toolTicks() + '<div class="perr"></div></div>';
   const k = await pop({ icon: '🙋', h: 'Request access', html, btns: [{ t: 'Send request', k: 'ok' }, { t: 'Cancel', k: 'no', gh: 1 }],
-    check: () => { if ($('#rqN').value.trim().length < 2) return 'Enter your full name.'; if (!$('#rqM').value.trim() || /^\d+$/.test($('#rqM').value.trim())) return 'Enter your MSID.'; return mgrCheck(); } });
+    check: () => { if ($('#rqN').value.trim().length < 2) return badBox('#rqN', 'Enter your full name.'); if (!$('#rqM').value.trim() || /^\d+$/.test($('#rqM').value.trim())) return badBox('#rqM', 'Enter your MSID.'); return mgrCheck(); } });
   if (k !== 'ok') return;
   const sh = [...document.querySelectorAll('.rqT:checked')].map(x => x.value);
   try {
@@ -211,7 +229,7 @@ function tick() {
   const idleLeft = IDLE * 60000 - (Date.now() - LAST);
   if (idleLeft <= 0) return signOut('idle');
   const s = Math.ceil(idleLeft / 1000); $('#tmTxt').textContent = (s >= 3600 ? Math.floor(s / 3600) + ':' + pad(Math.floor(s % 3600 / 60)) : pad(Math.floor(s / 60))) + ':' + pad(s % 60);
-  $('#tmRing').style.strokeDashoffset = String(94.2 * (1 - idleLeft / (IDLE * 60000)));
+  const tr = $('#tmRing'); if (tr) tr.style.strokeDashoffset = String(94.2 * (1 - idleLeft / (IDLE * 60000)));
   /* active copy (panel removed) */
   const a = $('#cpTxt') ? activeCopy() : null;
   if (!$('#cpTxt')) return;
@@ -260,12 +278,12 @@ async function changePw(must) {
   const k = await pop({ icon: '🔑', h: must ? 'Set your password' : 'Change password', html, btns: [{ t: 'Save', k: 'ok' }].concat(must ? [] : [{ t: 'Cancel', k: 'no', gh: 1 }]),
     check: () => { const n = $('#pwN').value; if (n.length < 6) return 'Use at least 6 characters.'; if (n !== $('#pwN2').value) return 'The two new passwords are not the same.'; return ''; } });
   if (k !== 'ok') return;
-  try { await api('changePw', { t: T, old: $('#pwO') ? $('#pwO').value : '', nw: $('#pwN') ? $('#pwN').value : '' }); pop({ h: 'Password saved', html: 'Use the new password next time you sign in.' }); }
+  try { const r = await api('changePw', { t: T, dev: dev(), rem: !!QK() || (must && $('#lgRem').checked), old: $('#pwO') ? $('#pwO').value : '', nw: $('#pwN') ? $('#pwN').value : '' }); if (r.qk) saveQK(r); pop({ h: 'Password saved', html: 'Use the new password next time you sign in.' }); }
   catch (er) { pop({ bad: true, icon: '!', h: 'Not saved', html: esc(er.message) }).then(() => { if (must) changePw(true); }); }
 }
 $('#bPw').onclick = () => changePw(false);
 async function signOut(why) {
-  const t = T, rk = ls.get('reth_rk') || '', q = QK(); T = ''; ls.del('reth_t'); if (why !== 'idle') { ls.del('reth_rk'); ls.del('reth_qk'); if (q) api('forget', { qk: q.qk }).catch(() => {}); } ME = null; clearInterval(TICK);
+  const t = T, rk = ls.get('reth_rk') || ''; T = ''; ls.del('reth_t'); if (why !== 'idle') ls.del('reth_rk'); /* the LOGIN card stays; "Forget this PC" on it removes it */ ME = null; clearInterval(TICK);
   try { if (t || rk) await api('logout', { t, rk: why === 'idle' ? '' : rk, why }); } catch (e) {}
   showLogin(why === 'idle' ? 'You were signed out after ' + (IDLE >= 60 && IDLE % 60 === 0 ? IDLE / 60 + ' hours' : IDLE + ' minutes') + ' without activity. Please sign in again.' : '');
 }
