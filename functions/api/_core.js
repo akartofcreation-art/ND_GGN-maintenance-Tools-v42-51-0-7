@@ -104,10 +104,10 @@ const srcOf = (t) => t.src || seedOf(t).src || 'RETH';
 
 /* manager name + manager mail + business justification: needed on every access request */
 function mgrOf(p) {
-  const m = { mg: S(p.mg, 80).trim(), mm: S(p.mm, 120).trim(), bj: S(p.bj, 500).trim() };
-  if (m.mg.length < 2) throw E('Enter your manager name.');
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m.mm)) throw E('Enter your manager mail.');
-  if (m.bj.length < 10) throw E('Write the business justification (at least 10 letters).');
+  const m = { mn: S(p.mn || p.mg, 80).trim(), mm: S(p.mm, 120).trim(), bj: S(p.bj, 500).trim() }; /* same names as in every other tool, so Control Room shows them */
+  if (m.mn.length < 2) throw E('Enter your manager name.');
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m.mm)) throw E('Enter a correct manager mail ID.');
+  if (m.bj.length < 5) throw E('Write the business justification.');
   return m;
 }
 /* ---------- logs: here + live in Control Room ---------- */
@@ -221,15 +221,15 @@ const ph0 = () => '';
 /* session + optional quick key (remember me) */
 async function finish(c, u, p, fk, act, rk, h) {
   const R = rules(c), dev = S(p.dev, 64), t = rnd(24);
+  const [ph, my] = await Promise.all([h && !isA(u) ? h : hget('pw', u.msid), mine(u.msid), fk ? kdel(fk) : null, kset('s:' + t, JSON.stringify({ m: u.msid, at: Date.now() }), R.idle * 60)]);
   let qk = '';
-  if (!isA(u) && p.rem && R.quick) {
-    const hh = h || (await hget('pw', u.msid) || '').slice(0, 16);
-    if (hh) { qk = rnd(20); await kset('qk:' + qk, JSON.stringify({ m: u.msid, dev, h: hh }), R.quick * 86400); }
+  if (p.rem && R.quick && dev && ph) { /* Admin too: one click next time on this PC */
+    qk = rnd(20); await kset('qk:' + qk, JSON.stringify({ m: u.msid, dev, h: ph.slice(0, 16) }), R.quick * 86400);
   }
-  await Promise.all([fk ? kdel(fk) : null, kset('s:' + t, JSON.stringify({ m: u.msid, at: Date.now() }), R.idle * 60)]);
   log(u.msid, act, isA(u) ? 'Admin' : 'ok', dev);
-  const must = isA(u) && !(await hget('pw', u.msid));
-  return { t, rk, qk, must, me: meOf(c, u, await mine(u.msid)) };
+  const must = isA(u) && !ph;
+  if (/^[0-9a-f]{40}$/.test(String(p.oq || '')) && p.oq !== qk) later(() => kdel('qk:' + p.oq)); /* the old key of this browser */
+  return { t, rk, qk, must, me: meOf(c, u, my) };
 }
 const A = {
   async ping() { return { ok: 1, ver: VER }; },
@@ -297,25 +297,30 @@ const A = {
   /* quick login: random key in this browser (never the password); ends on password change, PC reset or Sign out */
   async quick(p) {
     const qk = String(p.qk || ''), dev = S(p.dev, 64); if (!/^[0-9a-f]{40}$/.test(qk)) throw E('Quick sign-in expired. Sign in with your password.');
-    const c = await cfg(), R = rules(c); const v = J(await kget('qk:' + qk)); const u = v && c.users.find(x => x.msid === v.m);
-    const ph = u ? await hget('pw', u.msid) : '', bound = u ? await hget('dev', u.msid) : '';
-    if (!v || !u || !R.quick || v.dev !== dev || !ph || ph.slice(0, 16) !== v.h || bound !== dev) { if (v) await kdel('qk:' + qk); throw E('Quick sign-in expired. Sign in with your password.'); }
+    const [c, v0] = await Promise.all([cfg(), kget('qk:' + qk)]), R = rules(c), v = J(v0); const u = v && c.users.find(x => x.msid === v.m);
+    const [ph, bound] = u ? await Promise.all([hget('pw', u.msid), hget('dev', u.msid)]) : ['', ''];
+    if (!v || !u || !R.quick || v.dev !== dev || !ph || ph.slice(0, 16) !== v.h || (!isA(u) && bound !== dev)) { if (v) await kdel('qk:' + qk); throw E('Quick sign-in expired. Sign in with your password.'); }
     if (u.active === false) throw E('Your access is OFF. Contact your Admin.');
-    if (today() > R.till) throw E('This portal has expired. Contact your Admin.');
+    if (!isA(u) && today() > R.till) throw E('This portal has expired. Contact your Admin.');
+    later(() => kset('qk:' + qk, JSON.stringify(v), R.quick * 86400)); /* the days start again with every use */
     const r = await finish(c, u, Object.assign({}, p, { rem: false }), '', 'QUICK LOGIN', '', ''); r.qk = qk; return r;
   },
   async forget(p) { const qk = String(p.qk || ''); if (/^[0-9a-f]{40}$/.test(qk)) await kdel('qk:' + qk); return {}; },
   /* forgot password: MSID + EMP ID, only from the user's own linked PC */
   async selfReset(p) {
     const c = await cfg(), R = rules(c); if (!R.selfreset) throw E('Self reset is switched off. Ask ' + R.cont.n + '.');
-    const u = findUser(c, p.id), dev = S(p.dev, 64);
-    const fk = 'rfail:' + String(p.id || '').toLowerCase(); const f = +(await kget(fk) || 0); if (f >= 5) throw E('Too many wrong tries. Please wait 5 minutes.');
-    if (!u || isA(u) || !u.id || digits(u.id) !== digits(p.emp) || u.msid !== String(p.id || '').trim().toLowerCase()) { await kset(fk, String(f + 1), 300); log(S(p.id, 40) || '-', 'RESET FAILED', 'MSID / EMP ID did not match', dev); throw E('MSID and EMP ID do not match.'); }
+    /* MSID, EMP ID or the name on the list (details can be added later). EMP ID is optional, a wrong one is refused */
+    const nm = (v) => String(v || '').toLowerCase().replace(/\s+/g, ' ').trim(), key = nm(S(p.id, 80)), emp = digits(p.emp), dev = S(p.dev, 64);
+    if (!key) throw E('Enter your MSID or user name.');
+    let u = findUser(c, key); if (!u) { const L = c.users.filter(x => nm(x.name) === key); u = L.length === 1 ? L[0] : L.length > 1 && emp ? L.find(x => digits(x.id) === emp) : null; }
+    const fk = 'rfail:' + (u ? u.msid : key); const f = +(await kget(fk) || 0); if (f >= 5) throw E('Too many wrong tries. Please wait 5 minutes.');
+    if (u && isA(u)) throw E('The Admin password cannot be reset here. Sign in and use Change password.');
+    if (!u || (emp && u.id && digits(u.id) !== emp)) { await kset(fk, String(f + 1), 300); log(S(p.id, 40) || '-', 'RESET FAILED', u ? 'EMP ID did not match' : 'Not on the user list', dev); throw E(u ? 'EMP ID does not match this user.' : 'This user is not on the list. Check the spelling, or ask ' + R.cont.n + '.'); }
     const bound = await hget('dev', u.msid);
     if (!bound || bound !== dev) throw E('Use your own PC (the one linked to your ID), or ask ' + R.cont.n + ' to reset your password.');
     const np = String(p.npw || ''); if (np.length < 6) throw E('Password must have at least 6 characters.');
     if (np.toLowerCase() === u.msid || digits(np) === digits(u.id)) throw E('Choose a password that is not your MSID or EMP ID.');
-    await hset('pw', u.msid, await pwHash(u.msid, np)); log(u.msid, 'PASSWORD RESET', 'Self reset (MSID + EMP ID)', dev); return { ok: 1 };
+    await hset('pw', u.msid, await pwHash(u.msid, np)); log(u.msid, 'PASSWORD RESET', 'Self reset' + (u.id ? '' : ' · EMP ID missing on the list'), dev); await kdel('fail:' + u.msid); return { ok: 1, id: u.msid };
   },
   /* request access (login page) or ask for one more tool (signed in) */
   async join(p) {
@@ -355,7 +360,10 @@ const A = {
     if (!okOld) throw E('Current password is wrong.');
     if (nw.length < (isA(u) ? 8 : 6)) throw E('Use at least ' + (isA(u) ? 8 : 6) + ' characters.');
     if (nw.toLowerCase() === u.msid || nw === ck) throw E('Choose a different password.');
-    await hset('pw', u.msid, await pwHash(u.msid, nw)); log(u.msid, 'PASSWORD', 'Changed'); return {};
+    const nh = await pwHash(u.msid, nw), dev = S(p.dev, 64), R = rules((await cfg())); await hset('pw', u.msid, nh); log(u.msid, 'PASSWORD', 'Changed');
+    /* this PC stays remembered; every other remembered PC has to use the new password */
+    let qk = ''; if (p.rem && dev && R.quick) { qk = rnd(20); await kset('qk:' + qk, JSON.stringify({ m: u.msid, dev, h: nh.slice(0, 16) }), R.quick * 86400); }
+    return { qk };
   },
   async download(p) {
     const { c, u, cr } = await auth(p); if (cr) throw E('Not for Control Room.');
@@ -451,7 +459,7 @@ const A = {
     }
     const v = {}; if (+p.logDays || +p.keepDays) v.logDays = +p.logDays || +p.keepDays; for (const k of ['hours', 'till', 'dl']) if (p[k] !== undefined) v[k] = p[k]; return A.toolSet(Object.assign({}, p, { vals: v }));
   },
-  async reqs(p) { await admin(p); return J(await kget('reqs')) || []; },
+  async reqs(p) { await admin(p); return (J(await kget('reqs')) || []).map(r => r.mg && !r.mn ? Object.assign({}, r, { mn: r.mg }) : r); }, /* older requests kept the manager name under another key */
   async reqDel(p) { await admin(p); const k = String(p.e || p.k || p.msid || '').toLowerCase(); await kset('reqs', JSON.stringify((J(await kget('reqs')) || []).filter(q => q.k !== k))); return {}; },
   async stats(p) {
     const { c } = await admin(p); const d = /^\d{4}-\d{2}-\d{2}$/.test(p.d || '') ? p.d : today();

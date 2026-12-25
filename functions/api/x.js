@@ -8,8 +8,15 @@ export async function onRequest(ctx) {
   /* Excel files live in /template (served to the server only, never straight to a browser) */
   const tpl = async (file) => {
     if (!env.ASSETS) return null;
-    const r = await env.ASSETS.fetch(new Request(new URL('/template/' + encodeURIComponent(file), req.url)));
-    return r.ok ? new Uint8Array(await r.arrayBuffer()) : null;
+    /* the name in Control Room and the name on GitHub may differ in spaces / underscores: all of them are tried.
+       A missing file comes back as the web page itself (status 200), so only a real Excel (starts with PK) is accepted. */
+    const f = String(file || '').trim(), names = [...new Set([f, f.replace(/ /g, '_'), f.replace(/_/g, ' ')])];
+    for (const n of names) {
+      const r = await env.ASSETS.fetch(new Request(new URL('/template/' + encodeURIComponent(n), req.url)));
+      if (!r.ok) continue; const u = new Uint8Array(await r.arrayBuffer());
+      if (u.length > 1000 && u[0] === 80 && u[1] === 75) return u;
+    }
+    return null;
   };
   try {
     let b = {}; try { b = await req.json(); } catch (e) { b = {}; }
