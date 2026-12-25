@@ -1,12 +1,12 @@
-/* ===== OPTUM · Alpha NextGen Eclipse · GURUGRAM TOOLS HUB CENTER V42.0.7 · server =====
+/* ===== OPTUM · Alpha NextGen Eclipse · RATE EXTRACT TOOLS HUB V43.0.7 · server =====
    One link, up to 10 protected Excel tools. Data on Neon (DATABASE_URL).
    Users, passwords, PC lock, loudspeaker, tools list, settings and every download log:
    Control Room V7.7.7 (CONTROL_KEY). Nothing to change in this file. */
 import { neon } from './_neon.js';
 import { SEED_TOOLS, SEED_USERS, SEED_VER } from './_seed.js';
 
-const VER = 'V42.0.7';
-const TITLE = 'GURUGRAM TOOLS HUB CENTER';
+const VER = 'V43.0.7';
+const TITLE = 'RATE EXTRACT TOOLS HUB';
 const ROLES = ['Employee', 'SME', 'Manager', 'Admin'];
 const SLOTS = 10;
 const ST = ['live', 'soon', 'off'];
@@ -27,7 +27,7 @@ const rnd = (n) => hex(crypto.getRandomValues(new Uint8Array(n)));
 const enc = new TextEncoder();
 async function pwHash(msid, pw) {
   const k = await crypto.subtle.importKey('raw', enc.encode(String(pw)), 'PBKDF2', false, ['deriveBits']);
-  return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: enc.encode('GTHC|' + String(msid).toLowerCase()), iterations: 20000, hash: 'SHA-256' }, k, 256));
+  return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: enc.encode('RETH|' + String(msid).toLowerCase()), iterations: 20000, hash: 'SHA-256' }, k, 256));
 }
 
 /* ---------- database ---------- */
@@ -36,26 +36,26 @@ async function init(env) {
   if (!url) throw E('DATABASE_URL is not set in the hosting settings.', 500);
   if (!SQL || url !== URL0) { SQL = neon(url); URL0 = url; READY = null; }
   if (!READY) READY = (async () => {
-    const r = await q("SELECT to_regclass('public.gth_log') AS t");
+    const r = await q("SELECT to_regclass('public.reh_log') AS t");
     if (r[0] && r[0].t) return;
-    await q('CREATE TABLE IF NOT EXISTS gth_kv (k text PRIMARY KEY, v text NOT NULL, exp timestamptz)');
-    await q('CREATE TABLE IF NOT EXISTS gth_hash (k text NOT NULL, f text NOT NULL, v text NOT NULL, PRIMARY KEY (k, f))');
-    await q('CREATE TABLE IF NOT EXISTS gth_log (id bigserial PRIMARY KEY, at timestamptz NOT NULL DEFAULT now(), u text, a text, d text, pc text)');
-    await q('CREATE INDEX IF NOT EXISTS gth_log_at ON gth_log (at)');
+    await q('CREATE TABLE IF NOT EXISTS reh_kv (k text PRIMARY KEY, v text NOT NULL, exp timestamptz)');
+    await q('CREATE TABLE IF NOT EXISTS reh_hash (k text NOT NULL, f text NOT NULL, v text NOT NULL, PRIMARY KEY (k, f))');
+    await q('CREATE TABLE IF NOT EXISTS reh_log (id bigserial PRIMARY KEY, at timestamptz NOT NULL DEFAULT now(), u text, a text, d text, pc text)');
+    await q('CREATE INDEX IF NOT EXISTS reh_log_at ON reh_log (at)');
   })().catch(e => { READY = null; throw e; });
   await READY;
 }
-const kget = async (k) => { const r = await q('SELECT v FROM gth_kv WHERE k = $1 AND (exp IS NULL OR exp > now())', [k]); return r[0] ? r[0].v : null; };
-const kset = (k, v, sec) => q('INSERT INTO gth_kv (k, v, exp) VALUES ($1, $2, CASE WHEN $3::int > 0 THEN now() + ($3::int * interval \'1 second\') ELSE NULL END) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v, exp = EXCLUDED.exp', [k, String(v), sec ? Math.floor(sec) : 0]);
-const kdel = (k) => q('DELETE FROM gth_kv WHERE k = $1', [k]);
-const hget = async (k, f) => { const r = await q('SELECT v FROM gth_hash WHERE k = $1 AND f = $2', [k, f]); return r[0] ? r[0].v : null; };
-const hset = (k, f, v) => q('INSERT INTO gth_hash (k, f, v) VALUES ($1, $2, $3) ON CONFLICT (k, f) DO UPDATE SET v = EXCLUDED.v', [k, f, String(v)]);
-const hdel = (k, f) => q('DELETE FROM gth_hash WHERE k = $1 AND f = $2', [k, f]);
-const hall = async (k) => { const r = await q('SELECT f, v FROM gth_hash WHERE k = $1', [k]); const o = {}; r.forEach(x => { o[x.f] = x.v; }); return o; };
+const kget = async (k) => { const r = await q('SELECT v FROM reh_kv WHERE k = $1 AND (exp IS NULL OR exp > now())', [k]); return r[0] ? r[0].v : null; };
+const kset = (k, v, sec) => q('INSERT INTO reh_kv (k, v, exp) VALUES ($1, $2, CASE WHEN $3::int > 0 THEN now() + ($3::int * interval \'1 second\') ELSE NULL END) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v, exp = EXCLUDED.exp', [k, String(v), sec ? Math.floor(sec) : 0]);
+const kdel = (k) => q('DELETE FROM reh_kv WHERE k = $1', [k]);
+const hget = async (k, f) => { const r = await q('SELECT v FROM reh_hash WHERE k = $1 AND f = $2', [k, f]); return r[0] ? r[0].v : null; };
+const hset = (k, f, v) => q('INSERT INTO reh_hash (k, f, v) VALUES ($1, $2, $3) ON CONFLICT (k, f) DO UPDATE SET v = EXCLUDED.v', [k, f, String(v)]);
+const hdel = (k, f) => q('DELETE FROM reh_hash WHERE k = $1 AND f = $2', [k, f]);
+const hall = async (k) => { const r = await q('SELECT f, v FROM reh_hash WHERE k = $1', [k]); const o = {}; r.forEach(x => { o[x.f] = x.v; }); return o; };
 
 /* ---------- settings + users + tools (kept 15 s in memory) ---------- */
 let CFG = null, CFGAT = 0;
-const blankSlot = () => ({ name: '', file: '', status: 'off', desc: '', tags: '', icon: '', salt: '', url: '', link: 0 });
+const blankSlot = () => ({ name: '', file: '', status: 'off', desc: '', tags: '', icon: '', salt: '' });
 function fixTools(t) {
   const a = Array.isArray(t) ? t.slice(0, SLOTS) : [];
   while (a.length < SLOTS) a.push(blankSlot());
@@ -64,7 +64,7 @@ function fixTools(t) {
 async function cfg() {
   if (CFG && Date.now() - CFGAT < 15000) return CFG;
   let c = J(await kget('cfg'));
-  if (!c) { c = { users: (SEED_USERS.users || []).map(u => Object.assign({}, u)), ann: { on: true, text: 'Welcome to Gurugram Tools Hub Center · download a fresh copy every day — each copy works for 24 hours' }, opt: {}, tools: fixTools(SEED_TOOLS.tools) }; await kset('cfg', JSON.stringify(c)); }
+  if (!c) { c = { users: (SEED_USERS.users || []).map(u => Object.assign({}, u)), ann: { on: true, text: 'Welcome to Rate Extract Tools Hub · download a fresh copy every day — each copy works for 24 hours' }, opt: {}, tools: fixTools(SEED_TOOLS.tools) }; await kset('cfg', JSON.stringify(c)); }
   c.opt = c.opt || {}; c.tools = fixTools(c.tools); c.users = c.users || [];
   /* new users in _seed.js (SEED_VER changed): add the missing ones once, fill an empty PC NAME */
   if (SEED_VER && c.seedV !== SEED_VER) {
@@ -77,17 +77,17 @@ async function cfg() {
   /* tools added to _seed.js later (e.g. Mass Maintenance): put each missing one once in the first free place */
   let addT = false;
   for (const st of (SEED_TOOLS.tools || [])) {
-    const key = st.file || st.url || st.name;
-    if (!key || !st.add || (c.addT || []).includes(key)) continue;
-    if (!c.tools.some(x => (x.file || x.url || x.name) === key)) { const i = c.tools.findIndex(x => !x.name && !x.file && !x.url); if (i >= 0) c.tools[i] = Object.assign(blankSlot(), st); }
-    c.addT = (c.addT || []).concat(key); addT = true;
+    if (!st.file || !st.add || (c.addT || []).includes(st.file)) continue;
+    if (!c.tools.some(x => x.file === st.file)) { const i = c.tools.findIndex(x => !x.file); if (i >= 0) c.tools[i] = Object.assign(blankSlot(), st); }
+    c.addT = (c.addT || []).concat(st.file); addT = true;
   }
   if (addT) await kset('cfg', JSON.stringify(c));
   CFG = c; CFGAT = Date.now(); return c;
 }
-const saveCfg = (c) => { CFG = c; CFGAT = Date.now(); return kset('cfg', JSON.stringify(c)); };
+let BULK = false, BDEL = []; /* true while SAVE ALL runs: written once at the end */
+const saveCfg = (c) => { CFG = c; CFGAT = Date.now(); return BULK ? Promise.resolve() : kset('cfg', JSON.stringify(c)); };
 const rules = (c) => ({
-  hours: +c.opt.hours || 24, idle: +c.opt.idle || 120, till: c.opt.till || '2027-12-31',
+  hours: +c.opt.hours || 24, idle: +c.opt.idle || 120, copy: !!c.opt.copy, till: c.opt.till || '2027-12-31',
   dl: c.opt.dl !== undefined ? !!c.opt.dl : true, logDays: +c.opt.logDays || 365,
   quick: c.opt.quick != null ? Math.max(0, Math.min(90, +c.opt.quick || 0)) : 30, selfreset: c.opt.selfreset !== false, join: c.opt.join !== false,
   cont: { n: c.opt.cname || CONT0.n, m: c.opt.cmail != null ? c.opt.cmail : CONT0.m }
@@ -100,15 +100,24 @@ const findUser = (c, id) => { const s = String(id || '').trim().toLowerCase(), d
 /* the salt of a tool's Excel (from config/tools.json, by file name) */
 const seedOf = (t) => (SEED_TOOLS.tools || []).find(x => x.file === t.file) || {};
 const saltOf = (t) => t.salt || seedOf(t).salt || '';
-const srcOf = (t) => t.src || seedOf(t).src || 'GTHC';
+const srcOf = (t) => t.src || seedOf(t).src || 'RETH';
 
+/* manager name + manager mail + business justification: needed on every access request */
+function mgrOf(p) {
+  const m = { mg: S(p.mg, 80).trim(), mm: S(p.mm, 120).trim(), bj: S(p.bj, 500).trim() };
+  if (m.mg.length < 2) throw E('Enter your manager name.');
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m.mm)) throw E('Enter your manager mail.');
+  if (m.bj.length < 10) throw E('Write the business justification (at least 10 letters).');
+  return m;
+}
 /* ---------- logs: here + live in Control Room ---------- */
-function log(u, a, d, pc) { later(() => logNow(u, a, d, pc)); }
+let BLOG = null; /* during SAVE ALL: logs are kept here and written in one go */
+function log(u, a, d, pc) { if (BLOG) { BLOG.push([u, a, d, pc]); return; } later(() => logNow(u, a, d, pc)); }
 async function logNow(u, a, d, pc) {
-  await q('INSERT INTO gth_log (u, a, d, pc) VALUES ($1,$2,$3,$4)', [S(u, 80).toLowerCase(), S(a, 40).toUpperCase(), S(d, 300), S(pc, 60)]);
+  await q('INSERT INTO reh_log (u, a, d, pc) VALUES ($1,$2,$3,$4)', [S(u, 80).toLowerCase(), S(a, 40).toUpperCase(), S(d, 300), S(pc, 60)]);
   const key = ENV.CONTROL_KEY, hub = String(ENV.CONTROL_ROOM_URL || 'https://alpha-maintenance-management.pages.dev').replace(/\/$/, '');
   if (key) { try { await fetch(hub + '/api/log', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ tool: ENV.TOOL_NAME || TITLE, key, who: S(u, 80), act: S(a, 40), res: S(d, 300), pc: S(pc, 60) }), signal: AbortSignal.timeout(4000) }); } catch (e) { /* Control Room busy: the log stays here */ } }
-  if (Math.random() < 0.02) { const c = await cfg(); await q("DELETE FROM gth_log WHERE at < now() - ($1 || ' days')::interval", [String(rules(c).logDays)]); await q('DELETE FROM gth_kv WHERE exp IS NOT NULL AND exp < now()'); }
+  if (Math.random() < 0.02) { const c = await cfg(); await q("DELETE FROM reh_log WHERE at < now() - ($1 || ' days')::interval", [String(rules(c).logDays)]); await q('DELETE FROM reh_kv WHERE exp IS NOT NULL AND exp < now()'); }
 }
 
 /* ---------- sessions (end after N minutes with no activity) ---------- */
@@ -199,7 +208,7 @@ function b64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += 
 
 /* tools a person may see: users only LIVE ones, Admin every slot */
 function toolsFor(c, u) {
-  return c.tools.map((t, i) => ({ i, name: t.name, desc: t.desc, tags: t.tags, icon: t.icon, status: t.status, ok: hasT(u, i), top: !!t.top, link: !!t.link, url: t.link ? (t.url || '') : undefined, file: isA(u) ? t.file : undefined, ext: (String(t.file).match(/\.\w+$/) || ['.xlsm'])[0] }))
+  return c.tools.map((t, i) => ({ i, name: t.name, desc: t.desc, tags: t.tags, icon: t.icon, status: t.status, ok: hasT(u, i), file: isA(u) ? t.file : undefined, ext: (String(t.file).match(/\.\w+$/) || ['.xlsm'])[0] }))
     .filter(t => isA(u) ? true : (t.status === 'live' && t.name));
 }
 async function mine(msid) { return (J(await hget('udl', msid)) || []).slice(0, 15); }
@@ -315,6 +324,7 @@ const A = {
     const okK = keysOf(c), sh = (Array.isArray(x.sh) ? x.sh : []).map(String).filter(k => okK.includes(k));
     const r = { k: S(x.msid, 40).trim().toLowerCase(), n: S(x.name, 80).trim().toUpperCase(), i: S(x.id, 20).replace(/\D/g, ''), mc: S(x.mc, 40).trim().toUpperCase(), op: S(x.op, 20).trim().toUpperCase(), pr: S(x.pr, 200).trim(), ml: S(x.ml, 120).trim(), sh, at: now(), pc: dev };
     if (r.n.length < 2) throw E('Enter your full name.');
+    Object.assign(r, mgrOf(x));
     if (!/^[a-z0-9._-]{2,40}$/.test(r.k) || /^\d+$/.test(r.k)) throw E('Enter your MSID.');
     if (r.ml && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(r.ml)) throw E('Outlook mail looks wrong.');
     if (c.users.some(u => u.msid === r.k)) throw E('You are already on the list. Sign in and ask for a tool from its card.');
@@ -327,9 +337,10 @@ const A = {
     const { c, u, cr } = await auth(p); if (cr) throw E('Not for Control Room.');
     const i = +p.tool, t = c.tools[i]; if (!t || !t.name || t.status !== 'live') throw E('This tool is not live.');
     if (hasT(u, i)) return { ok: 1, has: 1 };
+    const mg = mgrOf(p);
     let rq = J(await kget('reqs')) || []; const old = rq.find(q => q.k === u.msid);
     const r = old || { k: u.msid, n: u.name, i: u.id || '', mc: u.pcname || '', op: u.op || '', pr: u.pr || '', ml: u.ml || '', sh: [], at: now(), pc: S(p.dev, 64), on: 1 };
-    if (!r.sh.includes(TK(i))) r.sh.push(TK(i)); r.at = now();
+    if (!r.sh.includes(TK(i))) r.sh.push(TK(i)); r.at = now(); Object.assign(r, mg);
     rq = rq.filter(q => q.k !== u.msid); rq.push(r); await kset('reqs', JSON.stringify(rq.slice(-200)));
     log(u.msid, 'TOOL REQUEST', t.name, p.dev || ''); return { ok: 1 };
   },
@@ -349,7 +360,6 @@ const A = {
   async download(p) {
     const { c, u, cr } = await auth(p); if (cr) throw E('Not for Control Room.');
     const R = rules(c); const i = +p.tool; const t = c.tools[i];
-    if (t && t.link) throw E('This is a link tool — open it from its card, no download.');
     if (!t || !t.name || !t.file) throw E('This tool is not ready yet.');
     if (!isA(u)) {
       if (t.status !== 'live') throw E('This tool is not live yet.');
@@ -362,8 +372,8 @@ const A = {
     if (!src) { log(u.msid, 'DOWNLOAD FAILED', 'File missing: ' + t.file); throw E('The Excel file of this tool is missing on the server. Tell your Admin.'); }
     const tz = Math.max(-840, Math.min(840, +p.tz || 0));
     const nowL = new Date(Date.now() - tz * 60000), expL = new Date(nowL.getTime() + R.hours * 3600000);
-    const sx = srcOf(t) === 'link' ? clean(String(p.origin || '').replace(/^https?:\/\//, '')).slice(0, 80) || 'GTHC' : srcOf(t);
-    const parts = [clean(u.msid), clean(u.id || '-'), stTime(nowL), stTime(expL), 'C1', sx];
+    const sx = srcOf(t) === 'link' ? clean(String(p.origin || '').replace(/^https?:\/\//, '')).slice(0, 80) || 'RETH' : srcOf(t);
+    const parts = [clean(u.msid), clean(u.id || '-'), stTime(nowL), stTime(expL), R.copy ? 'C1Y' : 'C1', sx];
     const salt = saltOf(t);
     const stampTxt = parts.join('|') + '|' + sig(parts.join('|'), salt);
     let out = salt ? stampXlsm(src, stampTxt) : null;
@@ -385,17 +395,18 @@ const A = {
     const { c } = await admin(p); const R = rules(c);
     const sheets = {}, heads = {}; c.tools.forEach((t, i) => { if (t.name && t.file) { sheets[TK(i)] = t.name.replace(/\s+V?\d+(\.\d+)+$/i, '').toUpperCase(); heads[TK(i)] = []; } });
     const rq = J(await kget('reqs')) || [];
-    return { title: TITLE, ver: { main: VER }, sheets, roles: ROLES, heads, ann: c.ann, users: c.users.length, keepDays: R.logDays, logDays: R.logDays, toolOpts: true,
+    return { title: TITLE, ver: { main: VER }, sheets, roles: ROLES, heads, ann: c.ann, users: c.users.length, keepDays: R.logDays, logDays: R.logDays, toolOpts: true, bulkUsers: true,
       features: ['users', 'resetPc', 'resetPw', 'loudspeaker', 'logs', 'settings', 'stats'], ufields: [{ k: 'mc', n: 'MACHINE NAME' }, { k: 'op', n: 'OPID' }, { k: 'pr', n: 'PROCESS / TEAM' }, { k: 'ml', n: 'OUTLOOK MAIL' }],
       rules: R, idLabel: 'EMP ID', firstPw: 'created by the user at next sign-in (EMP ID + last 4 of machine name)', joinReq: 1, reqs: rq.length, pwUser: 1, noAutoSheets: 1, contact: R.cont, join: R.join,
       userNote: 'Tool columns: ON = the user can download that tool (OFF = the card shows ACCESS DENIED). Users sign in with MSID or EMP ID + their own password. First sign-in: EMP ID + last 4 letters of the MACHINE NAME, then they create their password. Forgot password: MSID + EMP ID from their own PC. One user = one PC: Reset PC lets them use a new PC.' };
   },
   async toolGet(p) {
-    const { c } = await admin(p); const R = rules(c); const v = { hours: R.hours, idle: R.idle, till: R.till, dl: R.dl, logDays: R.logDays, quick: R.quick, selfreset: R.selfreset, join: R.join };
+    const { c } = await admin(p); const R = rules(c); const v = { hours: R.hours, copy: R.copy, idle: R.idle, till: R.till, dl: R.dl, logDays: R.logDays, quick: R.quick, selfreset: R.selfreset, join: R.join };
     c.tools.forEach((t, i) => { const k = 't' + (i + 1) + '.'; v[k + 'name'] = t.name; v[k + 'file'] = t.file; v[k + 'status'] = t.status; v[k + 'desc'] = t.desc; v[k + 'tags'] = t.tags; v[k + 'icon'] = t.icon; });
     const cell = (i, k, t, w, opts) => ({ k: 't' + (i + 1) + '.' + k, t, w, opts });
     return { vals: v, fields: [
       { k: 'hours', n: 'EXCEL COPY WORKS (HOURS)', t: 'number', min: 1, max: 720, w: 5, note: 'Each downloaded copy stops opening after this' },
+      { k: 'copy', n: 'COPY (CTRL+C) OUT OF THE EXCEL', t: 'bool', on: 'ALLOWED', off: 'BLOCKED', note: 'Applies to copies downloaded after the change' },
       { k: 'idle', n: 'SIGN-OUT AFTER IDLE (MINUTES)', t: 'number', min: 5, max: 480, w: 5, note: '120 = 2 hours' },
       { k: 'till', n: 'PORTAL WORKS TILL (YYYY-MM-DD)', t: 'text' },
       { k: 'dl', n: 'DOWNLOADS', t: 'bool', on: 'ON', off: 'PAUSED' },
@@ -405,12 +416,13 @@ const A = {
       { k: 'join', n: 'REQUEST ACCESS BUTTON', t: 'bool', on: 'ON', off: 'OFF' },
       { g: '🧰 TOOLS ON THE HUB (10 places)' },
       { t: 'grid', note: 'LIVE = users see and download it · SOON = only you see it (Coming soon) · OFF = hidden. EXCEL FILE = the file name inside the template folder on GitHub (upload the Excel there first). NAME = the name users see and the name the file is saved with.',
-        cols: ['NAME (saved as)', 'EXCEL FILE (template folder)', 'LINK URL (web tool, no Excel)', 'STATUS', 'SHORT DESCRIPTION', 'TAGS', 'ICON'],
-        rows: c.tools.map((t, i) => ({ n: 'Tool ' + (i + 1), cells: [cell(i, 'name', 'text', 24), cell(i, 'file', 'text', 26), cell(i, 'url', 'text', 28), cell(i, 'status', 'sel', 8, ST), cell(i, 'desc', 'text', 34), cell(i, 'tags', 'text', 16), cell(i, 'icon', 'text', 5)] })) }] };
+        cols: ['NAME (saved as)', 'EXCEL FILE (template folder)', 'STATUS', 'SHORT DESCRIPTION', 'TAGS', 'ICON'],
+        rows: c.tools.map((t, i) => ({ n: 'Tool ' + (i + 1), cells: [cell(i, 'name', 'text', 26), cell(i, 'file', 'text', 30), cell(i, 'status', 'sel', 8, ST), cell(i, 'desc', 'text', 40), cell(i, 'tags', 'text', 18), cell(i, 'icon', 'text', 5)] })) }] };
   },
   async toolSet(p) {
     const { c, u } = await admin(p); const v = p.vals || {};
     if (v.hours != null) c.opt.hours = Math.max(1, Math.min(720, Math.round(+v.hours) || 24));
+    if (v.copy != null) c.opt.copy = !!v.copy;
     if (v.idle != null) c.opt.idle = Math.max(5, Math.min(480, Math.round(+v.idle) || 120));
     if (v.till != null) { if (!/^\d{4}-\d{2}-\d{2}$/.test(String(v.till))) throw E('PORTAL WORKS TILL: use YYYY-MM-DD'); c.opt.till = String(v.till); }
     if (v.dl != null) c.opt.dl = !!v.dl;
@@ -420,15 +432,13 @@ const A = {
     if (v.join != null) c.opt.join = !!v.join;
     c.tools = c.tools.map((t, i) => {
       const k = 't' + (i + 1) + '.', g = (n, m) => v[k + n] != null ? S(v[k + n], m).trim() : t[n];
-      const uu = g('url', 300);
-      const x = Object.assign({}, t, { name: g('name', 80), file: g('file', 120), url: uu, link: uu && !g('file', 120) ? 1 : 0, status: ST.includes(v[k + 'status']) ? v[k + 'status'] : t.status, desc: g('desc', 240), tags: g('tags', 60), icon: g('icon', 6) });
+      const x = Object.assign({}, t, { name: g('name', 80), file: g('file', 120), status: ST.includes(v[k + 'status']) ? v[k + 'status'] : t.status, desc: g('desc', 240), tags: g('tags', 60), icon: g('icon', 6) });
       if (x.file && !/^[\w .()-]+\.(xlsm|xlsx|xlsb|xls)$/i.test(x.file)) throw E('Tool ' + (i + 1) + ': the Excel file name must end with .xlsm / .xlsx and have no folders');
-      if (x.url && !/^https?:\/\//i.test(x.url)) throw E('Tool ' + (i + 1) + ': the LINK URL must start with http:// or https://');
-      if (x.status === 'live' && (!x.name || (!x.file && !x.url))) throw E('Tool ' + (i + 1) + ': a LIVE tool needs a NAME and an EXCEL FILE (or a LINK URL)');
+      if (x.status === 'live' && (!x.name || !x.file)) throw E('Tool ' + (i + 1) + ': a LIVE tool needs a NAME and an EXCEL FILE');
       return x;
     });
     await saveCfg(c); const R = rules(c);
-    log(u.msid, 'ADMIN', 'Options · copy ' + R.hours + ' h · idle ' + R.idle + ' min · till ' + R.till + ' · downloads ' + (R.dl ? 'ON' : 'OFF') + ' · live: ' + (c.tools.filter(t => t.status === 'live').map(t => t.name).join(', ') || 'none'));
+    log(u.msid, 'ADMIN', 'Options · copy ' + R.hours + ' h · copy-out ' + (R.copy ? 'ALLOWED' : 'BLOCKED') + ' · idle ' + R.idle + ' min · till ' + R.till + ' · downloads ' + (R.dl ? 'ON' : 'OFF') + ' · live: ' + (c.tools.filter(t => t.status === 'live').map(t => t.name).join(', ') || 'none'));
     return { ok: 1 };
   },
   async setOpts(p) {
@@ -439,7 +449,7 @@ const A = {
       if (p.join !== undefined) c.opt.join = !!p.join;
       await saveCfg(c); log(u.msid, 'ADMIN', 'Contact: ' + rules(c).cont.n + ' · ' + rules(c).cont.m);
     }
-    const v = {}; if (+p.logDays || +p.keepDays) v.logDays = +p.logDays || +p.keepDays; return A.toolSet(Object.assign({}, p, { vals: v }));
+    const v = {}; if (+p.logDays || +p.keepDays) v.logDays = +p.logDays || +p.keepDays; for (const k of ['hours', 'till', 'dl']) if (p[k] !== undefined) v[k] = p[k]; return A.toolSet(Object.assign({}, p, { vals: v }));
   },
   async reqs(p) { await admin(p); return J(await kget('reqs')) || []; },
   async reqDel(p) { await admin(p); const k = String(p.e || p.k || p.msid || '').toLowerCase(); await kset('reqs', JSON.stringify((J(await kget('reqs')) || []).filter(q => q.k !== k))); return {}; },
@@ -462,22 +472,46 @@ const A = {
     const id = S(x.id, 20).trim().replace(/\s+/g, '');
     if (id && !/^\d{3,15}$/.test(id)) throw E('EMP ID must be digits only.');
     let t = c.users.find(y => y.msid === (p.old || msid));
-    if (p.isNew) { if (c.users.some(y => y.msid === msid)) throw E('This MSID already exists.'); t = { msid }; c.users.push(t); }
+    if (p.isNew) { if (c.users.some(y => y.msid === msid)) throw E('This MSID already exists.'); t = { msid }; }
     if (!t) throw E('User not found.');
     if (id && c.users.some(y => y !== t && digits(y.id) === digits(id))) throw E('This EMP ID is already used by another user.');
     if (t.msid === u.msid && x.role !== 'Admin') throw E('You cannot remove your own Admin role.');
+    if (p.isNew) c.users.push(t); /* only after every check is fine */
     Object.assign(t, { msid, name, id, role: ROLES.includes(x.role) ? x.role : 'Employee', active: x.active !== false });
     const mcv = x.mc !== undefined ? x.mc : x.pcname; if (mcv != null) t.pcname = S(mcv, 40).trim().toUpperCase();
     if (x.op !== undefined) t.op = S(x.op, 20).trim().toUpperCase(); if (x.pr !== undefined) t.pr = S(x.pr, 200).trim(); if (x.ml !== undefined) t.ml = S(x.ml, 120).trim();
     if (Array.isArray(x.sheets)) { const ok = keysOf(c); t.tools = x.sheets.map(String).filter(k => ok.includes(k)); } else if (p.isNew) t.tools = [];
     await saveCfg(c); log(u.msid, 'ADMIN', (p.isNew ? 'User added: ' : 'User changed: ') + name + ' (' + msid + ')' + (id ? ' · ' + id : '') + ' · ' + t.role + (t.active ? '' : ' · OFF') + ' · tools: ' + ((t.tools || []).map(k => (c.tools[+k.slice(1) - 1] || {}).name).filter(Boolean).join(', ') || 'none'));
-    later(async () => { const rq = J(await kget('reqs')) || []; const q = rq.find(z => z.k === msid); if (q && (p.isNew || (q.on && (q.sh || []).every(k => (t.tools || []).includes(k))))) await kset('reqs', JSON.stringify(rq.filter(z => z.k !== msid))); });
+    if (!BULK) later(async () => { const rq = J(await kget('reqs')) || []; const q = rq.find(z => z.k === msid); if (q && (p.isNew || (q.on && (q.sh || []).every(k => (t.tools || []).includes(k))))) await kset('reqs', JSON.stringify(rq.filter(z => z.k !== msid))); });
     return {};
+  },
+  /* SAVE ALL of the Control Room: every changed row in one call, one write */
+  async saveUsers(p) {
+    /* Cloudflare allows ~50 outside calls per click: everything here is done in a handful of database calls */
+    const { u: who } = await admin(p); const bad = []; let n = 0; BULK = true; BDEL = []; BLOG = [];
+    try {
+      for (const it of (p.items || []).slice(0, 2000)) { try { await A.saveUser(Object.assign({}, it, { ck: p.ck, t: p.t })); n++; } catch (e) { bad.push((it.user && (it.user.name || it.user.msid) || 'Row') + ': ' + e.message); } }
+      for (const m of p.remove || []) { try { await A.removeUser({ msid: String(m), ck: p.ck, t: p.t }); n++; } catch (e) { bad.push(m + ': ' + e.message); } }
+    } finally { BULK = false; }
+    const logs = BLOG; BLOG = null; const dels = BDEL; BDEL = [];
+    const c = await cfg(); await saveCfg(c);
+    if (dels.length) await q('DELETE FROM reh_hash WHERE k = ANY($1::text[]) AND f = ANY($2::text[])', [['pw', 'dev', 'udl'], dels]);
+    /* requests: drop the ones that are now done (added user, or every asked tool given) */
+    const dn = (p.doneReqs || []).map((x) => String(x).toLowerCase());
+    const rq0 = J(await kget('reqs')) || [];
+    const rq = rq0.filter(r => { if (dn.includes(r.k)) return false; const t = c.users.find(x => x.msid === r.k); return !(t && (!r.on || (r.sh || []).every(k => (t.tools || []).includes(k)))); });
+    if (rq.length !== rq0.length) await kset('reqs', JSON.stringify(rq));
+    if (logs.length) {
+      await q('INSERT INTO reh_log (u, a, d, pc) SELECT * FROM unnest($1::text[], $2::text[], $3::text[], $4::text[])', [logs.map(l => S(l[0], 80).toLowerCase()), logs.map(l => S(l[1], 40).toUpperCase()), logs.map(l => S(l[2], 300)), logs.map(l => S(l[3], 60))]);
+      const key = ENV.CONTROL_KEY, hub = String(ENV.CONTROL_ROOM_URL || 'https://alpha-maintenance-management.pages.dev').replace(/\/$/, '');
+      if (key) later(() => fetch(hub + '/api/log', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ tool: ENV.TOOL_NAME || TITLE, key, who: S(who.msid, 80), act: 'ADMIN', res: S('Users saved: ' + n + ' change' + (n === 1 ? '' : 's') + (bad.length ? ' · ' + bad.length + ' not saved' : ''), 300), pc: '' }), signal: AbortSignal.timeout(4000) }).catch(() => {}));
+    }
+    return { n, bad };
   },
   async removeUser(p) {
     const { c, u } = await admin(p); if (p.msid === u.msid) throw E('You cannot remove yourself.');
     c.users = c.users.filter(x => x.msid !== p.msid); await saveCfg(c);
-    await Promise.all([hdel('pw', p.msid), hdel('dev', p.msid), hdel('udl', p.msid)]);
+    if (BULK) BDEL.push(p.msid); else await Promise.all([hdel('pw', p.msid), hdel('dev', p.msid), hdel('udl', p.msid)]);
     log(u.msid, 'ADMIN', 'User removed: ' + p.msid); return {};
   },
   async resetPw(p) { const { u } = await admin(p); await hdel('pw', p.msid); log(u.msid, 'ADMIN', 'Password reset (sets a new one at next sign-in): ' + p.msid); return {}; },
@@ -489,7 +523,7 @@ const A = {
   },
   async logs(p) {
     const { c } = await admin(p);
-    const r = await q("SELECT at, u, a, d, pc FROM gth_log WHERE at > now() - ($1 || ' days')::interval ORDER BY id DESC LIMIT 5000", [String(rules(c).logDays)]);
+    const r = await q("SELECT at, u, a, d, pc FROM reh_log WHERE at > now() - ($1 || ' days')::interval ORDER BY id DESC LIMIT 5000", [String(rules(c).logDays)]);
     return r.map(x => ({ at: new Date(x.at).toISOString(), u: x.u, a: x.a, d: x.d, pc: x.pc }));
   },
   /* no data sheets / headings / backup here: same answer shape, empty */
