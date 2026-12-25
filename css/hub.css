@@ -146,3 +146,16 @@ body:has(#vApp:not([hidden])) .sky{opacity:.38}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .rqf textarea{display:block;width:100%;box-sizing:border-box;margin-top:4px;min-height:74px;resize:vertical;padding:10px 12px;border-radius:12px;border:1.5px solid #3b2a86;background:#120a3a;color:#fff;font:500 14px Inter,sans-serif;outline:none}
 .rqf textarea:focus{border-color:#ff9a3d;box-shadow:0 0 0 3px #ff9a3d33}
+
+/* ---------- one-click login card (this PC remembers you) ---------- */
+#fPw[hidden],#lq[hidden]{display:none}
+.frm .lq{display:block;margin-top:20px;padding:20px 20px 16px;border-radius:24px}
+.lqh{display:flex;align-items:center;gap:16px}.lqh .lqa{width:58px;height:58px;font-size:27px}
+.lqh .lqt{min-width:0}.lqh .lqt small{font:700 11.5px Inter;letter-spacing:.14em;color:#ffc98a;display:block}.lqh .lqt b{display:block;margin-top:2px;font:700 22px/1.2 Sora;color:#fff;white-space:normal}.lqh .lqt span{display:block;margin-top:3px;font-size:13.5px;color:#d9d0f3}
+.frm #lqGo{width:100%;margin-top:18px;font-size:17px;letter-spacing:.06em}
+#lqGo:focus-visible,.lqx:focus-visible{outline:2px solid #ffc98a;outline-offset:3px}
+.lqo{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 14px;margin-top:12px}
+.lqo .lqx{padding:6px 2px;font-size:13px;text-decoration:none;color:#ffc98a}.lqo .lqx:hover{text-decoration:underline}.lqo .lqx.dim{color:#b9abdf}.lqx[hidden]{display:none}
+/* request access: required boxes */
+.rqf label i.req{color:#ffb37a;font-weight:700}
+.rqf .miss{border-color:#ff6b6b!important;box-shadow:0 0 0 3px rgba(255,90,90,.2)!important}
