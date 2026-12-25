@@ -1,4 +1,4 @@
-/* ===== OPTUM · Alpha NextGen Eclipse · GURUGRAM TOOLS HUB CENTER V42.0.7 · page =====
+/* ===== OPTUM · Alpha NextGen Eclipse · RATE EXTRACT TOOLS HUB V43.0.7 · page =====
    Sign in (MSID or EMP ID) → live tools → download a protected 24-hour Excel copy.
    Everything the Admin changes is done in Control Room V7.7.7. */
 (() => {
@@ -7,10 +7,10 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ss = { get: (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} }, del: (k) => { try { sessionStorage.removeItem(k); } catch (e) {} } };
 const ls = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, del: (k) => { try { localStorage.removeItem(k); } catch (e) {} } };
-let T = ls.get('gthc_t') || '', ME = null, IDLE = 120, LAST = Date.now(), TICK = null;
+let T = ls.get('reth_t') || '', ME = null, IDLE = 120, LAST = Date.now(), TICK = null;
 
 /* this PC's own key (one user · one PC) */
-function dev() { let d = ls.get('gthc_dev'); if (!d || d.length < 20) { const a = new Uint8Array(16); crypto.getRandomValues(a); d = 'pc-' + [...a].map(b => b.toString(16).padStart(2, '0')).join(''); ls.set('gthc_dev', d); } return d; }
+function dev() { let d = ls.get('reth_dev'); if (!d || d.length < 20) { const a = new Uint8Array(16); crypto.getRandomValues(a); d = 'pc-' + [...a].map(b => b.toString(16).padStart(2, '0')).join(''); ls.set('reth_dev', d); } return d; }
 
 async function api(a, p) {
   const r = await fetch('/api/x', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ a, p: p || {} }), cache: 'no-store' });
@@ -44,18 +44,18 @@ document.addEventListener('keydown', (e) => {
 
 /* ---------- sign in ---------- */
 let BOOT = {}, FIRST = null;
-const QK = () => { try { return JSON.parse(ls.get('gthc_qk') || 'null'); } catch (e) { return null; } };
+const QK = () => { try { return JSON.parse(ls.get('reth_qk') || 'null'); } catch (e) { return null; } };
 function contact(c) { if (!c) return; document.querySelectorAll('.ctN').forEach(x => { x.textContent = c.n || 'Akshay'; }); document.querySelectorAll('.ctM').forEach(x => { x.textContent = c.m || ''; x.href = 'mailto:' + (c.m || ''); x.hidden = !c.m; }); }
 function panel(w) { $('#fMain').hidden = w !== 'main'; $('#fFirst').hidden = w !== 'first'; $('#fForgot').hidden = w !== 'forgot'; ['#lgErr', '#ffErr', '#fpErr'].forEach(k => { $(k).textContent = ''; }); }
 function quickCard() { const q = QK(); const on = !!(q && q.qk && BOOT.quick !== 0); $('#lq').hidden = !on; if (on) { const n = (q.n || q.m || '').split(/\s+/)[0]; $('#lqN').textContent = n.charAt(0) + n.slice(1).toLowerCase() + ' · ' + q.m; $('#lqA').textContent = n.charAt(0).toUpperCase(); } }
 async function boot() {
   dev();
-  const rid = ls.get('gthc_id'); if (rid) $('#lgId').value = rid;
-  if (T) { try { ME = await api('me', { t: T }); return showApp(); } catch (e) { T = ''; ls.del('gthc_t'); } }
+  const rid = ls.get('reth_id'); if (rid) $('#lgId').value = rid;
+  if (T) { try { ME = await api('me', { t: T }); return showApp(); } catch (e) { T = ''; ls.del('reth_t'); } }
   showLogin(); quickCard();
   const t0 = performance.now();
-  try { const b = BOOT = await api('boot'); const ms = Math.round(performance.now() - t0); spk(b.ann); contact(b.contact); $('#lgFp').hidden = b.selfreset === false; $('#lgJn').hidden = b.join === false; quickCard(); $('#lgLive').textContent = 'Server live'; $('#lgPing').textContent = 'LIVE · ' + ms + ' ms'; }
-  catch (e) { $('#lgLive').textContent = 'Server not reachable'; $('#lgPing').textContent = 'OFFLINE'; $('#lgErr').textContent = e.message; }
+  try { const b = BOOT = await api('boot'); const ms = Math.round(performance.now() - t0); spk(b.ann); contact(b.contact); $('#lgFp').hidden = b.selfreset === false; $('#lgJn').hidden = b.join === false; quickCard(); $('#lgLive').textContent = 'Server live'; $('#lgPing').textContent = '· ' + ms + ' ms'; }
+  catch (e) { $('#lgLive').textContent = 'Server not reachable'; $('#lgPing').textContent = ''; $('#lgErr').textContent = e.message; }
 }
 function showLogin(msg) {
   $('#vApp').hidden = true; $('#vLogin').hidden = false; clearInterval(TICK); panel('main');
@@ -63,9 +63,9 @@ function showLogin(msg) {
   setTimeout(() => ($('#lgId').value ? $('#lgPw') : $('#lgId')).focus(), 50);
 }
 function signedIn(r, id) {
-  T = r.t; ls.set('gthc_t', T); if (r.rk) ls.set('gthc_rk', r.rk); ME = r.me; $('#lgPw').value = '';
-  if (r.qk) ls.set('gthc_qk', JSON.stringify({ qk: r.qk, m: r.me.user.msid, n: r.me.user.name }));
-  if (id) { if ($('#lgRem').checked) ls.set('gthc_id', id); else ls.del('gthc_id'); }
+  T = r.t; ls.set('reth_t', T); if (r.rk) ls.set('reth_rk', r.rk); ME = r.me; $('#lgPw').value = '';
+  if (r.qk) ls.set('reth_qk', JSON.stringify({ qk: r.qk, m: r.me.user.msid, n: r.me.user.name }));
+  if (id) { if ($('#lgRem').checked) ls.set('reth_id', id); else ls.del('reth_id'); }
   showApp();
   if (r.must) changePw(true);
 }
@@ -76,7 +76,7 @@ $('#lgForm').onsubmit = async (e) => {
   if (!id) { $('#lgErr').textContent = 'Enter your MSID or EMP ID.'; return; }
   busy(b, true);
   try {
-    const r = await api('login', { id, pw, dev: dev(), rk: ls.get('gthc_rk') || '', rem: $('#lgRem').checked });
+    const r = await api('login', { id, pw, dev: dev(), rk: ls.get('reth_rk') || '', rem: $('#lgRem').checked });
     if (r.needPw) { $('#lgErr').textContent = 'Admin ID: type your password once. This PC remembers you after that.'; setTimeout(() => $('#lgPw').focus(), 30); busy(b, false); return; }
     if (r.setpw) { FIRST = { id, msid: r.msid }; panel('first'); $('#ffN').textContent = r.name || r.msid; $('#ffMr').hidden = !r.mc; ['#ffE', '#ffM', '#ffP', '#ffP2'].forEach(k => { $(k).value = ''; }); setTimeout(() => $('#ffE').focus(), 30); busy(b, false); return; }
     signedIn(r, id);
@@ -111,27 +111,39 @@ document.querySelectorAll('[data-back]').forEach(a => { a.onclick = (e) => { e.p
 $('#lqGo').onclick = async () => {
   const q = QK(), b = $('#lqGo'); if (!q) return; busy(b, true); $('#lgErr').textContent = '';
   try { const r = await api('quick', { qk: q.qk, dev: dev() }); signedIn(r, ''); }
-  catch (er) { ls.del('gthc_qk'); quickCard(); $('#lgId').value = q.m; $('#lgErr').textContent = er.message; $('#lgPw').focus(); }
+  catch (er) { ls.del('reth_qk'); quickCard(); $('#lgId').value = q.m; $('#lgErr').textContent = er.message; $('#lgPw').focus(); }
   busy(b, false);
 };
-$('#lqX').onclick = async () => { const q = QK(); ls.del('gthc_qk'); quickCard(); if (q) { try { await api('forget', { qk: q.qk }); } catch (e) {} } $('#lgId').value = ''; $('#lgId').focus(); };
+$('#lqX').onclick = async () => { const q = QK(); ls.del('reth_qk'); quickCard(); if (q) { try { await api('forget', { qk: q.qk }); } catch (e) {} } $('#lgId').value = ''; $('#lgId').focus(); };
+/* manager name, manager mail and business justification: needed on every access request (no hints, the user writes them) */
+function mgrFields() {
+  return '<div class="g2"><div><label for="rqMg">MANAGER NAME</label><input id="rqMg" autocomplete="off"></div><div><label for="rqMm">MANAGER MAIL</label><input id="rqMm" type="email" autocomplete="off"></div></div>' +
+    '<div><label for="rqBj">BUSINESS JUSTIFICATION</label><textarea id="rqBj" rows="3" maxlength="500"></textarea></div>';
+}
+function mgrCheck() {
+  if ($('#rqMg').value.trim().length < 2) return 'Enter your manager name.';
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test($('#rqMm').value.trim())) return 'Enter your manager mail.';
+  if ($('#rqBj').value.trim().length < 10) return 'Write the business justification (at least 10 letters).';
+  return '';
+}
+const mgrVals = () => ({ mg: $('#rqMg').value.trim(), mm: $('#rqMm').value.trim(), bj: $('#rqBj').value.trim() });
 /* request access: full form, tool choice with SELECT ALL */
 function toolTicks() {
   const L = BOOT.tools || []; if (!L.length) return '';
-  return '<label>WHICH TOOL? <i>(tick one or more)</i></label><div class="tk">' + (L.length > 1 ? '<label class="all"><input type="checkbox" id="rqAll">SELECT ALL</label>' : '') + L.map(t => '<label><input type="checkbox" class="rqT" value="' + esc(t.k) + '">' + esc(t.n) + '</label>').join('') + '</div>';
+  return '<label>Which tool? <i>(tick one or more)</i></label><div class="tk">' + (L.length > 1 ? '<label class="all"><input type="checkbox" id="rqAll">Select all</label>' : '') + L.map(t => '<label><input type="checkbox" class="rqT" value="' + esc(t.k) + '">' + esc(t.n) + '</label>').join('') + '</div>';
 }
 $('#lgJoin').onclick = async (e) => {
   e.preventDefault();
   const f = (id, l, ph, opt, x) => '<div><label for="' + id + '">' + l + (opt ? ' <i>(optional)</i>' : '') + '</label><input id="' + id + '" placeholder="' + ph + '"' + (x || '') + '></div>';
   const html = 'Fill in your details. Your request goes to ' + esc((BOOT.contact || {}).n || 'Akshay') + ' (Admin). You can sign in once you are added.<div class="rqf">' +
     f('rqN', 'FULL NAME', 'e.g. Radhey') + '<div class="g2">' + f('rqM', 'MSID', 'e.g. radhey') + f('rqE', 'EMP ID', 'e.g. 000777777', 1, ' inputmode="numeric"') + f('rqC', 'MACHINE NAME', 'e.g. LHTU05CG2122ABC', 1) + f('rqO', 'OPID', 'e.g. RAD', 1) + '</div>' +
-    f('rqP', 'PROCESS / TEAM', 'e.g. PCRL', 1) + f('rqL', 'OUTLOOK MAIL', 'e.g. radhey@uhc.com', 1) + toolTicks() + '<div class="perr"></div></div>';
+    f('rqP', 'PROCESS / TEAM', 'e.g. PCRL', 1) + f('rqL', 'OUTLOOK MAIL', 'e.g. radhey@uhc.com', 1) + mgrFields() + toolTicks() + '<div class="perr"></div></div>';
   const k = await pop({ icon: '🙋', h: 'Request access', html, btns: [{ t: 'Send request', k: 'ok' }, { t: 'Cancel', k: 'no', gh: 1 }],
-    check: () => { if ($('#rqN').value.trim().length < 2) return 'Enter your full name.'; if (!$('#rqM').value.trim() || /^\d+$/.test($('#rqM').value.trim())) return 'Enter your MSID.'; return ''; } });
+    check: () => { if ($('#rqN').value.trim().length < 2) return 'Enter your full name.'; if (!$('#rqM').value.trim() || /^\d+$/.test($('#rqM').value.trim())) return 'Enter your MSID.'; return mgrCheck(); } });
   if (k !== 'ok') return;
   const sh = [...document.querySelectorAll('.rqT:checked')].map(x => x.value);
   try {
-    await api('join', { dev: dev(), u: { name: $('#rqN').value, msid: $('#rqM').value, id: $('#rqE').value, mc: $('#rqC').value, op: $('#rqO').value, pr: $('#rqP').value, ml: $('#rqL').value, sh } });
+    await api('join', { dev: dev(), u: { name: $('#rqN').value, msid: $('#rqM').value, id: $('#rqE').value, mc: $('#rqC').value, op: $('#rqO').value, pr: $('#rqP').value, ml: $('#rqL').value, sh, ...mgrVals() } });
     pop({ h: 'Request sent', html: 'Your request is with the Admin. You will be able to sign in once you are added.' });
   } catch (er) { pop({ bad: true, icon: '!', h: 'Not sent', html: esc(er.message) }); }
 };
@@ -147,7 +159,7 @@ const initials = (t) => (t.icon || t.name.replace(/v?\d+(\.\d+)*/gi, '').split(/
 function showApp() {
   $('#vLogin').hidden = true; $('#vApp').hidden = false;
   spk(ME.ann); contact(ME.contact); IDLE = ME.idle || 120; LAST = Date.now();
-  try { if (window.ULTRON && ULTRON.user) ULTRON.user({ msid: ME.user.msid, name: ME.user.name, id: ME.user.id || '', tool: 'GURUGRAM TOOLS HUB CENTER' }); } catch (e) {}
+  try { if (window.ULTRON && ULTRON.user) ULTRON.user({ msid: ME.user.msid, name: ME.user.name, id: ME.user.id || '', tool: 'RATE EXTRACT TOOLS HUB' }); } catch (e) {}
   $('#bPw').hidden = false;
   const u = ME.user, first = (u.name || u.msid).split(/\s+/)[0];
   const nice = first.charAt(0) + first.slice(1).toLowerCase();
@@ -166,23 +178,22 @@ function renderTools() {
   const tl = ME.tools || [];
   const live = tl.filter(t => t.status === 'live' && t.name);
   
-  $('#toolsT').textContent = 'TOOLS';
+  $('#toolsT').textContent = 'Tools';
   const g = $('#tools');
   if (!tl.length) { g.className = 'grid'; g.innerHTML = '<div class="empty">No tools are live yet. Please check again later.</div>'; return; }
   const mineN = tl.filter(t => t.ok !== false && t.status === 'live').length;
-  $('#toolsT').textContent = ME.admin ? 'TOOLS' : 'TOOLS · ' + mineN + ' of ' + tl.length + ' open for you';
+  $('#toolsT').textContent = ME.admin ? 'Tools' : 'Tools, ' + mineN + ' of ' + tl.length + ' open for you';
   g.className = 'grid rows';
-  const ord = tl.map((t, k) => [t, k]).sort((a, b) => ((b[0].top ? 1 : 0) - (a[0].top ? 1 : 0)) || (a[1] - b[1])).map(x => x[0]);
-  g.innerHTML = ord.map((t, n) => {
+  g.innerHTML = tl.map((t, n) => {
     const empty = !t.name;
     const st = t.status === 'live' ? '<span class="lv">● LIVE</span>' : t.status === 'soon' ? '<span class="lv soon">COMING SOON</span>' : '<span class="lv off">' + (empty ? 'EMPTY PLACE' : 'OFF') + '</span>';
-    const can = !empty && (t.status === 'live' || ME.admin) && (ME.admin ? (!!t.file || !!t.url) : true) && t.ok !== false;
+    const can = !empty && (t.status === 'live' || ME.admin) && (ME.admin ? !!t.file : true) && t.ok !== false;
     const deny = !empty && t.status === 'live' && t.ok === false, sent = ASKED.has('t' + (t.i + 1));
-    const tags = (t.tags ? t.tags.split(/[,·|]/).map(x => x.trim()).filter(Boolean).map(x => '<span>' + esc(x) + '</span>').join('') : '') + (ME.admin && t.file ? '<span title="Excel file in the template folder">📄 ' + esc(t.file) + '</span>' : '') + (ME.admin && t.url ? '<span title="Web link">🔗 ' + esc(t.url) + '</span>' : '');
+    const tags = (t.tags ? t.tags.split(/[,·|]/).map(x => x.trim()).filter(Boolean).map(x => '<span>' + esc(x) + '</span>').join('') : '') + (ME.admin && t.file ? '<span title="Excel file in the template folder">📄 ' + esc(t.file) + '</span>' : '');
     return '<div class="tool' + (t.status === 'live' ? '' : ' dim') + (deny ? ' deny' : '') + '"><div class="ico c' + (n % 5 + 1) + '"><b>' + esc(empty ? '+' : initials(t)) + '</b></div>' +
       '<div class="tmain"><div class="tn"><h3>' + esc(empty ? 'Tool ' + (t.i + 1) : t.name) + '</h3>' + (deny ? '<span class="lv deny">🔒 ACCESS DENIED</span>' : st) + '</div><p>' + esc(empty ? 'Free place' : t.desc || '') + '</p></div>' +
       '<div class="tg">' + tags + '</div>' +
-      '<div class="act">' + (can ? (t.link && t.url ? '<a class="cap or" href="' + esc(t.url) + '" target="_blank" rel="noopener"><span>↗ Open</span></a>' : '<button class="cap or" data-dl="' + t.i + '"><span>⬇ Download</span></button>') : deny ? (sent ? '<button class="cap rq sent" disabled><span>✓ Request sent</span></button>' : '<button class="cap rq" data-ask="' + t.i + '"><span>🔒 Request access</span></button>') : '') + '</div>' +
+      '<div class="act">' + (can ? '<button class="cap or" data-dl="' + t.i + '"><span>⬇ Download</span></button>' : deny ? (sent ? '<button class="cap rq sent" disabled><span>✓ Request sent</span></button>' : '<button class="cap rq" data-ask="' + t.i + '"><span>🔒 Request access</span></button>') : '') + '</div>' +
       '</div>';
   }).join('');
 }
@@ -221,9 +232,9 @@ function tick() {
 $('#tools').onclick = async (e) => {
   const ak = e.target.closest('[data-ask]');
   if (ak) { const t = (ME.tools || []).find(x => x.i === +ak.dataset.ask) || {};
-    const k = await pop({ icon: '🔒', h: 'Request access', html: 'You do not have access to <b>' + esc(t.name || 'this tool') + '</b> yet.<br>Send a request to ' + esc((ME.contact || {}).n || 'Akshay') + ' (Admin)?', btns: [{ t: 'Send request', k: 'ok' }, { t: 'Cancel', k: 'no', gh: 1 }] });
-    if (k !== 'ok') return; busy(ak, true);
-    try { const r = await api('ask', { t: T, tool: +ak.dataset.ask, dev: dev() }); ASKED.add('t' + (+ak.dataset.ask + 1)); renderTools(); pop({ h: r.has ? 'You already have access' : 'Request sent', html: r.has ? 'Refresh the page to see the Download button.' : 'The Admin will see your request. The Download button appears once access is given.' }); }
+    const k = await pop({ icon: '🔒', h: 'Request access', html: 'You do not have access to <b>' + esc(t.name || 'this tool') + '</b> yet. Your request goes to ' + esc((ME.contact || {}).n || 'Akshay') + ' (Admin).<div class="rqf">' + mgrFields() + '<div class="perr"></div></div>', btns: [{ t: 'Send request', k: 'ok' }, { t: 'Cancel', k: 'no', gh: 1 }], check: mgrCheck });
+    if (k !== 'ok') return; const mv = mgrVals(); busy(ak, true);
+    try { const r = await api('ask', Object.assign({ t: T, tool: +ak.dataset.ask, dev: dev() }, mv)); ASKED.add('t' + (+ak.dataset.ask + 1)); renderTools(); pop({ h: r.has ? 'You already have access' : 'Request sent', html: r.has ? 'Refresh the page to see the Download button.' : 'The Admin will see your request. The Download button appears once access is given.' }); }
     catch (er) { if (er.code === 401) return showLogin(er.message); pop({ bad: true, icon: '!', h: 'Not sent', html: esc(er.message) }); busy(ak, false); }
     return; }
   const b = e.target.closest('[data-dl]'); if (!b) return;
@@ -254,7 +265,7 @@ async function changePw(must) {
 }
 $('#bPw').onclick = () => changePw(false);
 async function signOut(why) {
-  const t = T, rk = ls.get('gthc_rk') || '', q = QK(); T = ''; ls.del('gthc_t'); if (why !== 'idle') { ls.del('gthc_rk'); ls.del('gthc_qk'); if (q) api('forget', { qk: q.qk }).catch(() => {}); } ME = null; clearInterval(TICK);
+  const t = T, rk = ls.get('reth_rk') || '', q = QK(); T = ''; ls.del('reth_t'); if (why !== 'idle') { ls.del('reth_rk'); ls.del('reth_qk'); if (q) api('forget', { qk: q.qk }).catch(() => {}); } ME = null; clearInterval(TICK);
   try { if (t || rk) await api('logout', { t, rk: why === 'idle' ? '' : rk, why }); } catch (e) {}
   showLogin(why === 'idle' ? 'You were signed out after ' + (IDLE >= 60 && IDLE % 60 === 0 ? IDLE / 60 + ' hours' : IDLE + ' minutes') + ' without activity. Please sign in again.' : '');
 }
