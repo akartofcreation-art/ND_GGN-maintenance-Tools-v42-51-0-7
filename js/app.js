@@ -177,7 +177,7 @@ const initials = (t) => (t.icon || t.name.replace(/v?\d+(\.\d+)*/gi, '').split(/
 function showApp() {
   $('#vLogin').hidden = true; $('#vApp').hidden = false;
   spk(ME.ann); contact(ME.contact); IDLE = ME.idle || 120; LAST = Date.now();
-  try { if (window.ULTRON && ULTRON.user) ULTRON.user({ msid: ME.user.msid, name: ME.user.name, id: ME.user.id || '', tool: 'NOIDA MAINTENANCE TOOLS' }); } catch (e) {}
+  try { if (window.ULTRON && ULTRON.user) ULTRON.user({ msid: ME.user.msid, name: ME.user.name, id: ME.user.id || '', tool: 'ND GGN MAINTENANCE TOOLS' }); } catch (e) {}
   $('#bPw').hidden = false;
   const u = ME.user, first = (u.name || u.msid).split(/\s+/)[0];
   const nice = first.charAt(0) + first.slice(1).toLowerCase();
