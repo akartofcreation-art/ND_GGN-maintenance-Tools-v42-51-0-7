@@ -1,37 +1,39 @@
-RATE EXTRACT TOOLS HUB V43.0.7  ·  OPTUM · Alpha NextGen Eclipse
-=====================================================================
-Ek link, 10 Excel ki jagah. Tool 1: Rate Extract Excel V43.0.7 (24 ghante wali copy).
+NDB COSMOS RATE EXTRACT AND MAINTENANCE TOOLS HUB  V42.51.0.7  ·  OPTUM · Alpha NextGen Eclipse
+================================================================================================
+Ek link, 10 Excel. Download ki hui copy 8 ghante chalti hai.
 Users, access, password reset, PC reset, loudspeaker, tools list, settings aur logs = Control Room.
 
+  1     Rate Extract Excel V43.0.7                  LIVE
+  2     UBH E Screen Load V42.0.7                   LIVE
+  3-10  Maintenance Tool 3-10, V44.0.7 - V51.0.7    COMING SOON (template)
+
 STEP 1 · GITHUB
-  Naya PRIVATE repo banao (jaise rate-extract-tools-hub-v43.0.7). Is zip ki saari files/folders usme daalo
+  Naya PRIVATE repo banao (jaise noida-maintenance-tools). Is zip ki saari files/folders usme daalo
   (index.html, css, js, img, fonts, functions, api, template, _headers, vercel.json, package.json).
 
 STEP 2 · CONTROL ROOM -> CLOUD & DATA -> DEPLOY
-  Repo: naya repo · Hosting: Cloudflare · Database: Neon (naya project). DEPLOY dabao. DATABASE_URL apne aap lagta hai.
+  Repo: naya repo · Hosting: Cloudflare · Database: Neon (NAYA project). DEPLOY dabao. DATABASE_URL apne aap lagta hai.
 
 STEP 3 · CONTROL_KEY
-  Control Room -> TOOLS & LINKS -> naya project: naam "RATE EXTRACT TOOLS HUB", link = naya link, key = lambi key (12+ letters).
+  Control Room -> TOOLS & LINKS -> naya project: naam "NOIDA Maintenance Tools", version v42.51.0.7, link = naya link, key = lambi key (12+ letters).
   Wahi key: Cloudflare -> project -> Settings -> Variables and Secrets -> CONTROL_KEY (Secret). Phir REDEPLOY.
 
 STEP 4 · ADMIN KA PEHLA LOGIN
   aranja14 + password = CONTROL_KEY, phir turant apna alag password (8+ letters).
 
 STEP 5 · USERS AUR ACCESS
-  Control Room -> USERS -> "RATE EXTRACT EXCEL" column ON = download kar sakta hai. OFF = ACCESS DENIED + Request access.
-  Shuru me sabka OFF hai (aapke 34 log list me pehle se hain).
+  Control Room -> USERS -> har tool ka apna column. ON = download kar sakta hai. OFF = ACCESS DENIED + Request access.
+  Shuru me sabka OFF hai. Pehle se sirf 6 users hain; baaki Control Room se jodo.
   Pehli baar: EMP ID + machine name ke last 4 -> user apna password banata hai. Naya PC = Reset PC.
 
 SETTINGS (Control Room -> TOOL OPTIONS)
-  Copy kitne ghante chale (24) · Excel se Ctrl+C ALLOWED / BLOCKED · auto sign-out · portal kab tak · downloads ON / PAUSED ·
+  Copy kitne ghante chale (8) · Excel se Ctrl+C ALLOWED / BLOCKED · auto sign-out · portal kab tak · downloads ON / PAUSED ·
   remember me · forgot password · request access · 10 tools ki list.
 
-NAYA EXCEL JODNA
-  1) Excel ko GitHub repo ke "template" folder me daalo.
-  2) TOOL OPTIONS -> khaali Tool row: NAME, EXCEL FILE (exact naam), STATUS = LIVE -> Save options.
-  24 ghante ka lock sirf un Excels me lagta hai jo is hub ke liye bane hain. Naya Excel pehle Claude ko do, wo lock laga dega.
+TEMPLATE TAIYAR HONE PAR
+  1) Naya Excel GitHub repo ke "template" folder me daalo.
+  2) TOOL OPTIONS -> us Tool ki row: NAME, EXCEL FILE (exact naam), STATUS = LIVE -> Save options.
 
 EXCEL
-  Master copy sirf aranja14 par khulti hai. Download ki hui copy sirf us user ki MSID par, 24 ghante.
-  VBA password = aapki purani Rate Excel file wala hi.
+  Master copy sirf aranja14 par khulti hai. Download ki hui copy sirf us user ki MSID par, 8 ghante.
   Admin unlock: Ctrl+Shift+U, lock: Ctrl+Shift+L (sirf aranja14).

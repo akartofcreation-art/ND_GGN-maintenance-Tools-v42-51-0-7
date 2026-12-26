@@ -1,4 +1,4 @@
-/* Cloudflare Pages: POST /api/x  {a, p}  ·  Rate Extract Tools Hub V43.0.7 */
+/* Cloudflare Pages: POST /api/x  {a, p}  ·  NDB COSMOS Rate Extract and Maintenance Tools HUB V42.51.0.7 */
 import { handle } from './_core.js';
 const H = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
 export async function onRequest(ctx) {

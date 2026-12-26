@@ -1,1 +1,1 @@
-{ "name": "rate-extract-tools-hub", "private": true, "type": "module", "engines": { "node": ">=20" } }
+{ "name": "noida-maintenance-tools", "private": true, "type": "module", "engines": { "node": ">=20" } }

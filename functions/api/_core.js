@@ -1,12 +1,12 @@
-/* ===== OPTUM · Alpha NextGen Eclipse · RATE EXTRACT TOOLS HUB V43.0.7 · server =====
+/* ===== OPTUM · Alpha NextGen Eclipse · NDB COSMOS RATE EXTRACT AND MAINTENANCE TOOLS HUB V42.51.0.7 · server =====
    One link, up to 10 protected Excel tools. Data on Neon (DATABASE_URL).
    Users, passwords, PC lock, loudspeaker, tools list, settings and every download log:
    Control Room V7.7.7 (CONTROL_KEY). Nothing to change in this file. */
 import { neon } from './_neon.js';
 import { SEED_TOOLS, SEED_USERS, SEED_VER } from './_seed.js';
 
-const VER = 'V43.0.7';
-const TITLE = 'RATE EXTRACT TOOLS HUB';
+const VER = 'V42.51.0.7';
+const TITLE = 'NOIDA MAINTENANCE TOOLS';
 const ROLES = ['Employee', 'SME', 'Manager', 'Admin'];
 const SLOTS = 10;
 const ST = ['live', 'soon', 'off'];
@@ -64,7 +64,7 @@ function fixTools(t) {
 async function cfg() {
   if (CFG && Date.now() - CFGAT < 15000) return CFG;
   let c = J(await kget('cfg'));
-  if (!c) { c = { users: (SEED_USERS.users || []).map(u => Object.assign({}, u)), ann: { on: true, text: 'Welcome to Rate Extract Tools Hub · download a fresh copy every day — each copy works for 24 hours' }, opt: {}, tools: fixTools(SEED_TOOLS.tools) }; await kset('cfg', JSON.stringify(c)); }
+  if (!c) { c = { users: (SEED_USERS.users || []).map(u => Object.assign({}, u)), ann: { on: true, text: 'Welcome to NDB COSMOS Rate Extract and Maintenance Tools HUB. Download a fresh copy when you start: each copy works for 8 hours.' }, opt: {}, tools: fixTools(SEED_TOOLS.tools) }; await kset('cfg', JSON.stringify(c)); }
   c.opt = c.opt || {}; c.tools = fixTools(c.tools); c.users = c.users || [];
   /* new users in _seed.js (SEED_VER changed): add the missing ones once, fill an empty PC NAME */
   if (SEED_VER && c.seedV !== SEED_VER) {
@@ -87,7 +87,7 @@ async function cfg() {
 let BULK = false, BDEL = []; /* true while SAVE ALL runs: written once at the end */
 const saveCfg = (c) => { CFG = c; CFGAT = Date.now(); return BULK ? Promise.resolve() : kset('cfg', JSON.stringify(c)); };
 const rules = (c) => ({
-  hours: +c.opt.hours || 24, idle: +c.opt.idle || 120, copy: !!c.opt.copy, till: c.opt.till || '2027-12-31',
+  hours: +c.opt.hours || 8, idle: +c.opt.idle || 120, copy: !!c.opt.copy, till: c.opt.till || '2027-12-31',
   dl: c.opt.dl !== undefined ? !!c.opt.dl : true, logDays: +c.opt.logDays || 365,
   quick: c.opt.quick != null ? Math.max(0, Math.min(90, +c.opt.quick || 0)) : 30, selfreset: c.opt.selfreset !== false, join: c.opt.join !== false,
   cont: { n: c.opt.cname || CONT0.n, m: c.opt.cmail != null ? c.opt.cmail : CONT0.m }
@@ -429,7 +429,7 @@ const A = {
   },
   async toolSet(p) {
     const { c, u } = await admin(p); const v = p.vals || {};
-    if (v.hours != null) c.opt.hours = Math.max(1, Math.min(720, Math.round(+v.hours) || 24));
+    if (v.hours != null) c.opt.hours = Math.max(1, Math.min(720, Math.round(+v.hours) || 8));
     if (v.copy != null) c.opt.copy = !!v.copy;
     if (v.idle != null) c.opt.idle = Math.max(5, Math.min(480, Math.round(+v.idle) || 120));
     if (v.till != null) { if (!/^\d{4}-\d{2}-\d{2}$/.test(String(v.till))) throw E('PORTAL WORKS TILL: use YYYY-MM-DD'); c.opt.till = String(v.till); }

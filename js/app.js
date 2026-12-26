@@ -1,5 +1,5 @@
-/* ===== OPTUM · Alpha NextGen Eclipse · RATE EXTRACT TOOLS HUB V43.0.7 · page =====
-   Sign in (MSID or EMP ID) → live tools → download a protected 24-hour Excel copy.
+/* ===== OPTUM · Alpha NextGen Eclipse · NDB COSMOS RATE EXTRACT AND MAINTENANCE TOOLS HUB V42.51.0.7 · page =====
+   Sign in (MSID or EMP ID) → live tools → download a protected 8-hour Excel copy.
    Everything the Admin changes is done in Control Room V7.7.7. */
 (() => {
 'use strict';
@@ -7,10 +7,10 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ss = { get: (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} }, del: (k) => { try { sessionStorage.removeItem(k); } catch (e) {} } };
 const ls = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, del: (k) => { try { localStorage.removeItem(k); } catch (e) {} } };
-let T = ls.get('reth_t') || '', ME = null, IDLE = 120, LAST = Date.now(), TICK = null;
+let T = ls.get('nmt_t') || '', ME = null, IDLE = 120, LAST = Date.now(), TICK = null;
 
 /* this PC's own key (one user · one PC) */
-function dev() { let d = ls.get('reth_dev'); if (!d || d.length < 20) { const a = new Uint8Array(16); crypto.getRandomValues(a); d = 'pc-' + [...a].map(b => b.toString(16).padStart(2, '0')).join(''); ls.set('reth_dev', d); } return d; }
+function dev() { let d = ls.get('nmt_dev'); if (!d || d.length < 20) { const a = new Uint8Array(16); crypto.getRandomValues(a); d = 'pc-' + [...a].map(b => b.toString(16).padStart(2, '0')).join(''); ls.set('nmt_dev', d); } return d; }
 
 async function api(a, p) {
   let r; try { r = await fetch('/api/x', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ a, p: p || {} }), cache: 'no-store' }); } catch (e) { throw new Error('Server not reachable. Check your connection and try again.'); }
@@ -44,21 +44,21 @@ document.addEventListener('keydown', (e) => {
 
 /* ---------- sign in ---------- */
 let BOOT = {}, FIRST = null;
-const QK = () => { try { return JSON.parse(ls.get('reth_qk') || 'null'); } catch (e) { return null; } };
+const QK = () => { try { return JSON.parse(ls.get('nmt_qk') || 'null'); } catch (e) { return null; } };
 function contact(c) { if (!c) return; document.querySelectorAll('.ctN').forEach(x => { x.textContent = c.n || 'Akshay'; }); document.querySelectorAll('.ctM').forEach(x => { x.textContent = c.m || ''; x.href = 'mailto:' + (c.m || ''); x.hidden = !c.m; }); }
 function panel(w) { $('#fMain').hidden = w !== 'main'; $('#fFirst').hidden = w !== 'first'; $('#fForgot').hidden = w !== 'forgot'; ['#lgErr', '#ffErr', '#fpErr'].forEach(k => { $(k).textContent = ''; }); }
-const saveQK = (r) => ls.set('reth_qk', JSON.stringify({ qk: r.qk, m: ME.user.msid, n: ME.user.name, a: ME.admin ? 1 : 0 }));
+const saveQK = (r) => ls.set('nmt_qk', JSON.stringify({ qk: r.qk, m: ME.user.msid, n: ME.user.name, a: ME.admin ? 1 : 0 }));
 const nice = (n) => String(n || '').toLowerCase().replace(/(^|[\s.'-])([a-z])/g, (m, a, b) => a + b.toUpperCase());
 let BYPW = false; /* true = the person asked for the password form */
 function quickCard() {
   const q = QK(), has = !!(q && q.qk && BOOT.quick !== 0), on = has && !BYPW;
   $('#lq').hidden = !on; $('#fPw').hidden = on; $('#lgSub').hidden = on; $('#lqB').hidden = !(has && BYPW);
-  if (has) { $('#lqN').textContent = nice(q.n || q.m); $('#lqR').textContent = (q.a ? 'Admin' : q.m) + ' · this PC'; $('#lqC').textContent = 'Continue as ' + nice(q.n || q.m).split(' ')[0]; }
+  if (has) { $('#lqN').textContent = nice(q.n || q.m); $('#lqR').textContent = 'This PC'; $('#lqC').textContent = 'Continue as ' + nice(q.n || q.m).split(' ')[0]; }
 }
 async function boot() {
   dev();
-  const rid = ls.get('reth_id'); if (rid) $('#lgId').value = rid;
-  if (T) { let me = null; try { me = await api('me', { t: T }); } catch (e) { if (e.code === 401) { T = ''; ls.del('reth_t'); } } if (me) { ME = me; return showApp(); } }
+  const rid = ls.get('nmt_id'); if (rid) $('#lgId').value = rid;
+  if (T) { let me = null; try { me = await api('me', { t: T }); } catch (e) { if (e.code === 401) { T = ''; ls.del('nmt_t'); } } if (me) { ME = me; return showApp(); } }
   showLogin();
 }
 /* notice, contact, tool list and server speed for the login page */
@@ -73,9 +73,9 @@ function showLogin(msg) {
   setTimeout(() => (!$('#lq').hidden ? $('#lqGo') : $('#lgId').value ? $('#lgPw') : $('#lgId')).focus(), 50);
 }
 function signedIn(r, id) {
-  T = r.t; ls.set('reth_t', T); if (r.rk) ls.set('reth_rk', r.rk); ME = r.me; $('#lgPw').value = '';
-  if (r.qk) saveQK(r); else if (id) ls.del('reth_qk'); /* box not ticked: this PC forgets */
-  if (id) { if ($('#lgRem').checked) ls.set('reth_id', id); else ls.del('reth_id'); }
+  T = r.t; ls.set('nmt_t', T); if (r.rk) ls.set('nmt_rk', r.rk); ME = r.me; $('#lgPw').value = '';
+  if (r.qk) saveQK(r); else if (id) ls.del('nmt_qk'); /* box not ticked: this PC forgets */
+  if (id) { if ($('#lgRem').checked) ls.set('nmt_id', id); else ls.del('nmt_id'); }
   showApp();
   if (r.must) changePw(true);
 }
@@ -86,7 +86,7 @@ $('#lgForm').onsubmit = async (e) => {
   if (!id) { $('#lgErr').textContent = 'Enter your MSID or EMP ID.'; return; }
   busy(b, true);
   try {
-    const r = await api('login', { id, pw, dev: dev(), rk: ls.get('reth_rk') || '', rem: $('#lgRem').checked, oq: (QK() || {}).qk || '' });
+    const r = await api('login', { id, pw, dev: dev(), rk: ls.get('nmt_rk') || '', rem: $('#lgRem').checked, oq: (QK() || {}).qk || '' });
     if (r.needPw) { $('#lgErr').textContent = 'Admin ID: type your password once. This PC remembers you after that.'; setTimeout(() => $('#lgPw').focus(), 30); busy(b, false); return; }
     if (r.setpw) { FIRST = { id, msid: r.msid }; panel('first'); $('#ffN').textContent = r.name || r.msid; $('#ffMr').hidden = !r.mc; ['#ffE', '#ffM', '#ffP', '#ffP2'].forEach(k => { $(k).value = ''; }); setTimeout(() => $('#ffE').focus(), 30); busy(b, false); return; }
     signedIn(r, id);
@@ -115,7 +115,7 @@ $('#fpGo').onclick = async () => {
   busy(b, true);
   try { const z = await api('selfReset', { id, emp, npw: np, dev: dev() }), who = (z && z.id) || id; ['#fpP', '#fpP2'].forEach(k => { $(k).value = ''; });
     try { const r = await api('login', { id: who, pw: np, dev: dev(), rem: true, oq: (QK() || {}).qk || '' }); $('#lgRem').checked = true; signedIn(r, who); panel('main'); pop({ h: 'Password saved', html: 'Your new password is saved. Next time one click is enough on this PC.' }); }
-    catch (x) { ls.del('reth_qk'); panel('main'); quickCard(); $('#lgId').value = who; $('#lgPw').value = ''; $('#lgErr').textContent = x.message; } }
+    catch (x) { ls.del('nmt_qk'); panel('main'); quickCard(); $('#lgId').value = who; $('#lgPw').value = ''; $('#lgErr').textContent = x.message; } }
   catch (er) { e.textContent = er.message; }
   busy(b, false);
 };
@@ -124,14 +124,14 @@ $('#lqGo').onclick = async () => {
   const q = QK(), b = $('#lqGo'); if (!q) return; busy(b, true); $('#lgErr').textContent = '';
   try { const r = await api('quick', { qk: q.qk, dev: dev() }); signedIn(r, ''); }
   catch (er) { /* only a key that really ended is dropped; a slow network keeps it */
-    if (/^Quick sign-in expired/.test(er.message)) { ls.del('reth_qk'); quickCard(); $('#lgId').value = q.m; $('#lgPw').focus(); }
+    if (/^Quick sign-in expired/.test(er.message)) { ls.del('nmt_qk'); quickCard(); $('#lgId').value = q.m; $('#lgPw').focus(); }
     $('#lgErr').textContent = er.message; }
   busy(b, false);
 };
 $('#lqX').onclick = () => { BYPW = true; quickCard(); $('#lgErr').textContent = ''; $('#lgId').value = ''; $('#lgPw').value = ''; $('#lgId').focus(); };
 $('#lqP').onclick = () => { $('#lgId').value = (QK() || {}).m || ''; $('#lgFp').onclick(new Event('x')); };
 $('#lqC').onclick = (e) => { e.preventDefault(); BYPW = false; quickCard(); $('#lgErr').textContent = ''; $('#lqGo').focus(); };
-$('#lqF').onclick = async () => { const q = QK(); ls.del('reth_qk'); ls.del('reth_id'); $('#lgId').value = ''; $('#lgErr').textContent = ''; quickCard(); $('#lgId').focus(); toast('This PC does not remember you any more'); if (q) { try { await api('forget', { qk: q.qk }); } catch (e) {} } };
+$('#lqF').onclick = async () => { const q = QK(); ls.del('nmt_qk'); ls.del('nmt_id'); $('#lgId').value = ''; $('#lgErr').textContent = ''; quickCard(); $('#lgId').focus(); toast('This PC does not remember you any more'); if (q) { try { await api('forget', { qk: q.qk }); } catch (e) {} } };
 /* manager name, manager mail and business justification: needed on every access request (no hints, the user writes them) */
 function mgrFields() {
   return '<div class="g2"><div><label for="rqMg">MANAGER NAME <i class="req">(required)</i></label><input id="rqMg" autocomplete="off"></div><div><label for="rqMm">MANAGER MAIL ID <i class="req">(required)</i></label><input id="rqMm" type="email" autocomplete="off"></div></div>' +
@@ -177,7 +177,7 @@ const initials = (t) => (t.icon || t.name.replace(/v?\d+(\.\d+)*/gi, '').split(/
 function showApp() {
   $('#vLogin').hidden = true; $('#vApp').hidden = false;
   spk(ME.ann); contact(ME.contact); IDLE = ME.idle || 120; LAST = Date.now();
-  try { if (window.ULTRON && ULTRON.user) ULTRON.user({ msid: ME.user.msid, name: ME.user.name, id: ME.user.id || '', tool: 'RATE EXTRACT TOOLS HUB' }); } catch (e) {}
+  try { if (window.ULTRON && ULTRON.user) ULTRON.user({ msid: ME.user.msid, name: ME.user.name, id: ME.user.id || '', tool: 'NOIDA MAINTENANCE TOOLS' }); } catch (e) {}
   $('#bPw').hidden = false;
   const u = ME.user, first = (u.name || u.msid).split(/\s+/)[0];
   const nice = first.charAt(0) + first.slice(1).toLowerCase();
@@ -201,7 +201,7 @@ function renderTools() {
   if (!tl.length) { g.className = 'grid'; g.innerHTML = '<div class="empty">No tools are live yet. Please check again later.</div>'; return; }
   const mineN = tl.filter(t => t.ok !== false && t.status === 'live').length;
   $('#toolsT').textContent = ME.admin ? 'Tools' : 'Tools, ' + mineN + ' of ' + tl.length + ' open for you';
-  g.className = 'grid rows';
+  g.className = 'grid rows' + (tl.length > 5 ? ' two' : '');
   g.innerHTML = tl.map((t, n) => {
     const empty = !t.name;
     const st = t.status === 'live' ? '<span class="lv">● LIVE</span>' : t.status === 'soon' ? '<span class="lv soon">COMING SOON</span>' : '<span class="lv off">' + (empty ? 'EMPTY PLACE' : 'OFF') + '</span>';
@@ -234,7 +234,7 @@ function tick() {
   const a = $('#cpTxt') ? activeCopy() : null;
   if (!$('#cpTxt')) return;
   if (a) {
-    const ms = parseT(a.till) - Date.now(), full = (ME.hours || 24) * 3600000;
+    const ms = parseT(a.till) - Date.now(), full = (ME.hours || 8) * 3600000;
     
     $('#cpTxt').innerHTML = esc(left(ms).slice(0, 5)) + '<small>LEFT</small>';
     $('#cpRing').style.strokeDashoffset = String(264 * (1 - Math.max(0, Math.min(1, ms / full))));
@@ -242,7 +242,7 @@ function tick() {
   } else {
     
     $('#cpTxt').innerHTML = '—<small>LEFT</small>'; $('#cpRing').style.strokeDashoffset = '264';
-    $('#cpName').textContent = 'No active copy'; $('#cpInfo').textContent = 'Download a tool to start. Your copy works for ' + (ME.hours || 24) + ' hours.';
+    $('#cpName').textContent = 'No active copy'; $('#cpInfo').textContent = 'Download a tool to start. Your copy works for ' + (ME.hours || 8) + ' hours.';
   }
 }
 ['mousemove', 'keydown', 'mousedown', 'wheel', 'touchstart'].forEach(ev => document.addEventListener(ev, () => { LAST = Date.now(); }, { passive: true }));
@@ -283,7 +283,7 @@ async function changePw(must) {
 }
 $('#bPw').onclick = () => changePw(false);
 async function signOut(why) {
-  const t = T, rk = ls.get('reth_rk') || ''; T = ''; ls.del('reth_t'); if (why !== 'idle') ls.del('reth_rk'); /* the LOGIN card stays; "Forget this PC" on it removes it */ ME = null; clearInterval(TICK);
+  const t = T, rk = ls.get('nmt_rk') || ''; T = ''; ls.del('nmt_t'); if (why !== 'idle') ls.del('nmt_rk'); /* the LOGIN card stays; "Forget this PC" on it removes it */ ME = null; clearInterval(TICK);
   try { if (t || rk) await api('logout', { t, rk: why === 'idle' ? '' : rk, why }); } catch (e) {}
   showLogin(why === 'idle' ? 'You were signed out after ' + (IDLE >= 60 && IDLE % 60 === 0 ? IDLE / 60 + ' hours' : IDLE + ' minutes') + ' without activity. Please sign in again.' : '');
 }
