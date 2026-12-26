@@ -147,7 +147,7 @@ function mgrCheck() {
 const mgrVals = () => ({ mn: $('#rqMg').value.trim(), mm: $('#rqMm').value.trim(), bj: $('#rqBj').value.trim() });
 /* request access: full form, tool choice with SELECT ALL */
 function toolTicks() {
-  const L = BOOT.tools || []; if (!L.length) return '';
+  const L = (BOOT.tools || []).slice().sort(byVer); if (!L.length) return '';
   return '<label>Which tool? <i>(tick one or more)</i></label><div class="tk">' + (L.length > 1 ? '<label class="all"><input type="checkbox" id="rqAll">Select all</label>' : '') + L.map(t => '<label><input type="checkbox" class="rqT" value="' + esc(t.k) + '">' + esc(t.n) + '</label>').join('') + '</div>';
 }
 $('#lgJoin').onclick = async (e) => {
@@ -192,8 +192,10 @@ function showApp() {
   clearInterval(TICK); TICK = setInterval(tick, 1000); tick();
 }
 let ASKED = new Set();
+/* shown in the order of the version number: V42, V43 ... V51 (the place of the tool in Control Room stays the same) */
+const byVer = (a, b) => { const n = (t) => +(/\bV(\d+)(?=[.\d]*\s*$)/i.exec(t.name || t.n || '') || [0, 9999])[1]; return n(a) - n(b); };
 function renderTools() {
-  const tl = ME.tools || [];
+  const tl = (ME.tools || []).slice().sort(byVer);
   const live = tl.filter(t => t.status === 'live' && t.name);
   
   $('#toolsT').textContent = 'Tools';
