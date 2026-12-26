@@ -6,7 +6,7 @@ import { neon } from './_neon.js';
 import { SEED_TOOLS, SEED_USERS, SEED_VER } from './_seed.js';
 
 const VER = 'V42.51.0.7';
-const TITLE = 'NOIDA MAINTENANCE TOOLS';
+const TITLE = 'ND GGN MAINTENANCE TOOLS';
 const ROLES = ['Employee', 'SME', 'Manager', 'Admin'];
 const SLOTS = 10;
 const ST = ['live', 'soon', 'off'];
