@@ -1,39 +1,24 @@
-NDB COSMOS RATE EXTRACT AND MAINTENANCE TOOLS HUB  V42.51.0.7  ·  OPTUM · Alpha NextGen Eclipse
-================================================================================================
-Ek link, 10 Excel. Download ki hui copy 8 ghante chalti hai.
-Users, access, password reset, PC reset, loudspeaker, tools list, settings aur logs = Control Room.
+ND GGN MAINTENANCE TOOLS V42.51.0.7  ·  OPTUM · Alpha NextGen Eclipse
+=====================================================================
+One link, 10 Excel places (V42.0.7 to V51.0.7). A place can also hold a link to another tool.
 
-  1     Rate Extract Excel V43.0.7                  LIVE
-  2     UBH E Screen Load V42.0.7                   LIVE
-  3-10  Maintenance Tool 3-10, V44.0.7 - V51.0.7    COMING SOON (template)
+NORMAL UPDATE
+  Put the changed files into the GitHub repo (same folders, replace). Cloudflare deploys by itself.
 
-STEP 1 · GITHUB
-  Naya PRIVATE repo banao (jaise noida-maintenance-tools). Is zip ki saari files/folders usme daalo
-  (index.html, css, js, img, fonts, functions, api, template, _headers, vercel.json, package.json).
+SECRETS (Cloudflare > project > Settings > Variables and Secrets)
+  DATABASE_URL = the Neon address of this tool      CONTROL_KEY = the same key as in Ultron > TOOLS & LINKS (12+ letters)
 
-STEP 2 · CONTROL ROOM -> CLOUD & DATA -> DEPLOY
-  Repo: naya repo · Hosting: Cloudflare · Database: Neon (NAYA project). DEPLOY dabao. DATABASE_URL apne aap lagta hai.
+ACCESS
+  Ultron > USERS > the column of the tool: ON = open, OFF = Access denied + Request access.
 
-STEP 3 · CONTROL_KEY
-  Control Room -> TOOLS & LINKS -> naya project: naam "NOIDA Maintenance Tools", version v42.51.0.7, link = naya link, key = lambi key (12+ letters).
-  Wahi key: Cloudflare -> project -> Settings -> Variables and Secrets -> CONTROL_KEY (Secret). Phir REDEPLOY.
+CHANGE AN EXCEL (no coding)
+  1) Download it from the template folder on GitHub and open it on the Admin PC.
+  2) Change it, save it, and put it back into the template folder with the same name.
+  3) A new file name must also be written in Ultron > TOOL OPTIONS > FILE.
 
-STEP 4 · ADMIN KA PEHLA LOGIN
-  aranja14 + password = CONTROL_KEY, phir turant apna alag password (8+ letters).
+ADD A TOOL: Ultron > TOOL OPTIONS > the row of the place
+  Excel: put the file into template, FILE = file name, STATUS = LIVE.      Link: FILE = full https:// link, STATUS = LIVE.
+  Users see the text of NAME.
 
-STEP 5 · USERS AUR ACCESS
-  Control Room -> USERS -> har tool ka apna column. ON = download kar sakta hai. OFF = ACCESS DENIED + Request access.
-  Shuru me sabka OFF hai. Pehle se sirf 6 users hain; baaki Control Room se jodo.
-  Pehli baar: EMP ID + machine name ke last 4 -> user apna password banata hai. Naya PC = Reset PC.
-
-SETTINGS (Control Room -> TOOL OPTIONS)
-  Copy kitne ghante chale (8) · Excel se Ctrl+C ALLOWED / BLOCKED · auto sign-out · portal kab tak · downloads ON / PAUSED ·
-  remember me · forgot password · request access · 10 tools ki list.
-
-TEMPLATE TAIYAR HONE PAR
-  1) Naya Excel GitHub repo ke "template" folder me daalo.
-  2) TOOL OPTIONS -> us Tool ki row: NAME, EXCEL FILE (exact naam), STATUS = LIVE -> Save options.
-
-EXCEL
-  Master copy sirf aranja14 par khulti hai. Download ki hui copy sirf us user ki MSID par, 8 ghante.
-  Admin unlock: Ctrl+Shift+U, lock: Ctrl+Shift+L (sirf aranja14).
+SETTINGS (TOOL OPTIONS): hours a copy works, Ctrl+C, auto sign-out, end date, downloads on or paused, one-click login days,
+  forgot password, request access.
